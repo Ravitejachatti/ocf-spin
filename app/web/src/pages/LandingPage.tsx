@@ -1,8 +1,11 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { FeeCaution } from '../components/FeeCaution';
 import { Bi, BiValue } from '../i18n/Bi';
 import { strings } from '../i18n/strings';
 
 export function LandingPage() {
+  const [understood, setUnderstood] = useState(false);
   return (
     <div>
       <section className="hero">
@@ -11,22 +14,30 @@ export function LandingPage() {
           <Bi id="brand" as="h1" />
           <BiValue value={strings.landingTagline} as="p" className="hero-tagline" />
           <div className="hero-actions">
-            <Link to="/login">
-              <button type="button">
-                <Bi id="loginButton" />
-              </button>
-            </Link>
-            <Link to="/register">
-              <button type="button" className="secondary">
-                <Bi id="createAccountLink" />
-              </button>
-            </Link>
-            <Link to="/marketplace">
-              <button type="button" className="secondary">
-                <Bi id="browseShopLink" />
-              </button>
-            </Link>
+            <div className="hero-choice">
+              <BiValue value={strings.landingLoginCaption} as="p" className="hero-caption" />
+              <Link to="/login">
+                <button type="button">
+                  <Bi id="loginButton" />
+                </button>
+              </Link>
+            </div>
+            <div className="hero-choice">
+              <BiValue value={strings.landingRegisterCaption} as="p" className="hero-caption" />
+              {understood ? (
+                <Link to="/register">
+                  <button type="button" className="secondary">
+                    <Bi id="createAccountLink" />
+                  </button>
+                </Link>
+              ) : (
+                <button type="button" className="secondary" disabled>
+                  <Bi id="createAccountLink" />
+                </button>
+              )}
+            </div>
           </div>
+          <FeeCaution checked={understood} onChange={setUnderstood} />
         </div>
       </section>
 

@@ -1,3 +1,4 @@
+import { FeeCaution } from '../components/FeeCaution';
 import { limitMobile } from '../lib/mobile';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -18,6 +19,7 @@ export function RegisterPage() {
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [name, setName] = useState('');
   const [mobileNumber, setMobileNumber] = useState('');
+  const [understood, setUnderstood] = useState(false);
   const [password, setPassword] = useState('');
   const [otp, setOtp] = useState('');
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
@@ -128,7 +130,9 @@ export function RegisterPage() {
             inputMode="numeric"
             value={mobileNumber}
             onChange={(e) => {
-              setMobileNumber(limitMobile(e.target.value));
+              const cleaned = limitMobile(e.target.value);
+              e.target.value = cleaned;
+              setMobileNumber(cleaned);
               clearCustomValidity(e);
             }}
             onInvalid={bilingualInvalidHandler}
@@ -152,7 +156,8 @@ export function RegisterPage() {
             required
           />
         </label>
-        <button type="submit" disabled={submitting}>
+        <FeeCaution checked={understood} onChange={setUnderstood} required />
+        <button type="submit" disabled={submitting || !understood}>
           {submitting ? <BiValue value={strings.creating} /> : <Bi id="sendCodeButton" />}
         </button>
       </form>

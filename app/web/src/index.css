@@ -2332,3 +2332,12 @@ button.chip-on {
 @keyframes introTxt { 0%, 24% { opacity: 0; transform: translateY(10px); } 36%, 100% { opacity: 1; transform: none; } }
 @keyframes introTxt2 { 0%, 34% { opacity: 0; } 46%, 100% { opacity: 1; } }
 .intro-skip { position: absolute; right: 14px; bottom: 16px; z-index: 2; border: 1px solid rgba(255, 255, 255, .5); background: rgba(0, 0, 0, .55); color: #fff; border-radius: 999px; padding: 8px 16px; font-size: 13px; width: auto; }
+
+/* landing: each choice is a caption over its button; the fee caution sits below */
+.hero-choice { display: flex; flex-direction: column; align-items: stretch; gap: 8px; flex: 1 1 220px; max-width: 300px; text-align: center; }
+.hero-choice a { max-width: none; flex: none; }
+.hero-choice a > button, .hero-choice > button { width: 100%; }
+.hero-caption { margin: 0; font-size: 14px; color: rgba(255, 255, 255, 0.9); }
+.hero .fee-caution { margin: 16px auto 0; max-width: 560px; text-align: left; background: rgba(0, 0, 0, 0.28); color: #fff; border: 1px solid rgba(255, 255, 255, 0.35); }
+.hero .fee-caution p { margin: 6px 0 10px; }
+.hero .fee-caution .checkbox-label { color: #fff; }

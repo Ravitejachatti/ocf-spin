@@ -84,4 +84,13 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     ),
     linkPath: '/admin/members',
   },
+  {
+    id: '2026-12-19-front-page-caution-address-nudge',
+    title: bi('Update: new front page wording, fee caution, and address reminder for members', 'అప్‌డేట్: కొత్త మొదటి పేజీ వాక్యాలు, ఫీజు గమనిక, సభ్యులకు చిరునామా గుర్తింపు'),
+    body: bi(
+      'The front page no longer has "Browse the shop". Under Log in it says to log in if you are already an OCF member; under Create an account it says to create an account to become a member. A Caution explains that the fee paid to OCF is only for complete farming training from Kranthi garu; the box must be ticked before Create an account works (also on the Create account form). Members who have no postal address saved now see a reminder with the address box at the top of their dashboard.',
+      'మొదటి పేజీలో ఇక "షాప్ చూడండి" లేదు. లాగిన్ కింద OCFలో ఇప్పటికే సభ్యులైతే లాగిన్ అవ్వమని, ఖాతా సృష్టించండి కింద సభ్యత్వం కోసం ఖాతా సృష్టించమని ఉంటుంది. OCFకి చెల్లించే ఫీజు కేవలం క్రాంతి గారి నుండి పూర్తి వ్యవసాయ శిక్షణ కోసమేనని గమనిక వివరిస్తుంది; ఖాతా సృష్టించండి పనిచేయాలంటే ఆ పెట్టెను టిక్ చేయాలి (ఖాతా సృష్టి ఫారమ్‌లో కూడా). తపాలా చిరునామా సేవ్ చేయని సభ్యులకు ఇప్పుడు వారి డాష్‌బోర్డ్ పైభాగంలో రిమైండర్‌తో చిరునామా పెట్టె కనిపిస్తుంది.',
+    ),
+    linkPath: '/admin/members',
+  },
 ];

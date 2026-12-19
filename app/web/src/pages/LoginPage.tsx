@@ -57,7 +57,9 @@ export function LoginPage() {
             autoComplete="tel"
             value={mobileNumber}
             onChange={(e) => {
-              setMobileNumber(limitMobile(e.target.value));
+              const cleaned = limitMobile(e.target.value);
+              e.target.value = cleaned;
+              setMobileNumber(cleaned);
               clearCustomValidity(e);
             }}
             onInvalid={bilingualInvalidHandler}

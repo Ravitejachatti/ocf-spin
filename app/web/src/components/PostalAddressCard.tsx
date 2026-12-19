@@ -7,7 +7,7 @@ import { strings } from '../i18n/strings';
 
 // A member's full postal address, kept on their profile (optional). Only they and the account
 // store Administrators see it; Aadhaar is deliberately not collected.
-export function PostalAddressCard({ initial }: { initial: string }) {
+export function PostalAddressCard({ initial, onSaved }: { initial: string; onSaved?: (address: string) => void }) {
   const { session } = useAuth();
   const [value, setValue] = useState(initial);
   const [busy, setBusy] = useState(false);
@@ -24,6 +24,7 @@ export function PostalAddressCard({ initial }: { initial: string }) {
       const updated = await updatePostalAddress(session.accessToken, value);
       setValue(updated.postalAddress ?? '');
       setSaved(true);
+      onSaved?.(updated.postalAddress ?? '');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : `${strings.genericError.en} / ${strings.genericError.te}`);
     } finally {

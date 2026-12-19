@@ -6,6 +6,8 @@ import { createFarm, deleteFarm, listFarms, type FarmLand } from '../api/farms';
 import { listMyCases, type Case } from '../api/cases';
 import { listMySamples, type SoilSample } from '../api/soilLab';
 import { listCrops, type Crop } from '../api/configuration';
+import { PostalAddressCard } from '../components/PostalAddressCard';
+import { getMe } from '../api/admin';
 import { ParcelCard } from '../components/ParcelCard';
 import { ListBar } from '../components/ListBar';
 import { CropChips } from '../components/CropChips';
@@ -37,6 +39,8 @@ export function DashboardPage() {
   const [newCrops, setNewCrops] = useState<string[]>([]);
   const [newDetails, setNewDetails] = useState<Record<string, CropDetail>>({});
   const [advice, setAdvice] = useState<ForMeResult | null>(null);
+  // members who joined before the address was asked for are nudged to add it
+  const [needsAddress, setNeedsAddress] = useState(false);
   const [removingId, setRemovingId] = useState<string | null>(null);
   const [removeNotice, setRemoveNotice] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -50,6 +54,7 @@ export function DashboardPage() {
     // The soil tests and the crop list only decorate the parcels: if either fails the dashboard still works.
     listMySamples(session.accessToken).then(setSamples).catch(() => undefined);
     listCrops(session.accessToken).then(setCropList).catch(() => undefined);
+    getMe(session.accessToken).then((me) => setNeedsAddress(me.role === 'MEMBER' && !me.postalAddress)).catch(() => undefined);
     Promise.all([listFarms(session.accessToken), listMyCases(session.accessToken), getAdviceForMe(session.accessToken)])
       .then(([farmsResult, casesResult, adviceResult]) => {
         setFarms(farmsResult);
@@ -157,6 +162,13 @@ export function DashboardPage() {
         <Bi id="dashboardEyebrow" as="span" className="eyebrow" />
         <Bi id="yourFarms" as="h1" />
       </div>
+
+      {needsAddress && (
+        <>
+          <BiValue value={strings.updateProfileAddressNotice} as="p" className="hint" />
+          <PostalAddressCard initial="" onSaved={(a) => setNeedsAddress(a === '')} />
+        </>
+      )}
 
       <div className="stat-row">
         <div className="stat-tile">
