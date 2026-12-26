@@ -40,8 +40,11 @@ export function resolveNotificationRoute(
     if (type.includes('credential') || type.includes('vendor') || type.includes('payment') || type.includes('article')) {
       return '/(admin)/approvals';
     }
+    if (type.startsWith('stock.') || path.includes('products')) return '/(admin)/products';
+    if (type === 'auth.password_reset_requested' || path.includes('members')) return '/(admin)/people';
     if (type.includes('order')) return '/(admin)/orders';
     if (type.includes('booking')) return '/(admin)/bookings';
+    if (type === 'release.update') return '/(admin)';
     return '/(admin)';
   }
 

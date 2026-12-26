@@ -84,9 +84,30 @@ export class NotificationsService {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
           body: JSON.stringify(messages),
+          signal: AbortSignal.timeout(10_000),
         });
         if (!res.ok) {
           this.logger.warn(`Expo push failed (${res.status}): ${await res.text().catch(() => '')}`);
+          continue;
+        }
+        const json = (await res.json().catch(() => null)) as {
+          data?: Array<{ status?: string; message?: string; details?: { error?: string } }>;
+        } | null;
+        const tickets = Array.isArray(json?.data) ? json.data : [];
+        const staleTokens: string[] = [];
+        tickets.forEach((ticket, idx) => {
+          if (ticket?.status === 'error') {
+            const errCode = ticket.details?.error;
+            if (errCode === 'DeviceNotRegistered') {
+              staleTokens.push(chunk[idx]);
+            } else {
+              this.logger.warn(`Expo push ticket error (${errCode ?? 'unknown'}): ${ticket.message ?? ''}`);
+            }
+          }
+        });
+        if (staleTokens.length > 0) {
+          await this.prisma.devicePushToken.deleteMany({ where: { token: { in: staleTokens } } });
+          this.logger.log(`Removed ${staleTokens.length} stale DevicePushToken(s)`);
         }
       }
     } catch (err) {

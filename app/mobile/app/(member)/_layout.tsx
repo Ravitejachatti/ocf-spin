@@ -1,4 +1,4 @@
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, useSegments } from 'expo-router';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { useAuth } from '../../src/auth/AuthContext';
 import { useI18n } from '../../src/i18n/I18nContext';
@@ -9,10 +9,14 @@ export default function MemberLayout() {
   const { session, loading } = useAuth();
   const { t } = useI18n();
   const { hasAccess, loading: membershipLoading } = useMembership();
+  const segments = useSegments();
 
   if (loading) return null;
   if (!session) return <Redirect href="/landing" />;
   if (session.role !== 'MEMBER') return <Redirect href="/staff" />;
+  if (session.mustChangePassword && segments[segments.length - 1] !== 'change-password') {
+    return <Redirect href="/(member)/change-password" />;
+  }
   return (
     <Tabs screenOptions={{ headerShown: true, tabBarActiveTintColor: colors.primary }}>
       <Tabs.Screen name="index" options={{ title: t('Home', 'హోమ్'), tabBarIcon: ({ color, size }) => <MaterialCommunityIcons name="home-outline" size={size} color={typeof color === 'string' ? color : colors.primary} /> }} />

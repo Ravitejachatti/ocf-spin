@@ -14,7 +14,12 @@
           "locationWhenInUsePermission": "Allow Organic Carbon to use your location for the parcel pin."
         }
       ],
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "alerts"
+        }
+      ]
     ],
     "ios": {
       "supportsTablet": true

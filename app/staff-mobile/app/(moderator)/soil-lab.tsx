@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { RefreshControl, StyleSheet } from 'react-native';
-import * as ImagePicker from 'expo-image-picker';
+import * as DocumentPicker from 'expo-document-picker';
 import { Text } from 'react-native-paper';
 import { moderatorApi } from '../../src/api/staff';
-import { WEB_PORTAL_URL } from '../../src/api/client';
 import { safeOpenUrl } from '../../src/utils/safeActions';
 import type { SoilSampleItem } from '../../src/api/domain';
 import { useI18n } from '../../src/i18n/I18nContext';
@@ -55,26 +54,20 @@ export default function ModeratorSoilLabScreen() {
     }
   };
 
-  const uploadReportPhoto = async (id: string) => {
+  const uploadReportPdf = async (id: string) => {
     setError(null);
-    const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!permission.granted) {
-      setError(t('Photo library permission is required.', 'ఫోటో లైబ్రరీ అనుమతి అవసరం.'));
-      return;
-    }
-    const picked = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ['images'],
-      quality: 0.85,
+    const picked = await DocumentPicker.getDocumentAsync({
+      type: 'application/pdf',
+      copyToCacheDirectory: true,
+      multiple: false,
     });
-    if (picked.canceled || !picked.assets[0]) return;
+    if (picked.canceled || !picked.assets?.[0]) return;
     const asset = picked.assets[0];
+    const fileName = asset.name?.toLowerCase().endsWith('.pdf')
+      ? asset.name
+      : `${asset.name ?? `soil-report-${Date.now()}`}.pdf`;
     await advance(id, () =>
-      moderatorApi.uploadSoilReport(
-        id,
-        asset.uri,
-        asset.fileName ?? `soil-report-${Date.now()}.jpg`,
-        asset.mimeType ?? 'image/jpeg',
-      ),
+      moderatorApi.uploadSoilReport(id, asset.uri, fileName, 'application/pdf'),
     );
   };
 
@@ -109,14 +102,9 @@ export default function ModeratorSoilLabScreen() {
             </AppButton>
           ) : null}
           {s.status === 'TESTED' ? (
-            <>
-              <AppButton disabled={busyId === s.id} loading={busyId === s.id} onPress={() => uploadReportPhoto(s.id)}>
-                {t('Upload report photo', 'రిపోర్ట్ ఫోటో అప్‌లోడ్')}
-              </AppButton>
-              <AppButton mode="text" onPress={() => { void safeOpenUrl(WEB_PORTAL_URL, setError); }}>
-                {t('Or upload PDF on web portal', 'లేదా వెబ్‌లో PDF అప్‌లోడ్ చేయండి')}
-              </AppButton>
-            </>
+            <AppButton disabled={busyId === s.id} loading={busyId === s.id} onPress={() => uploadReportPdf(s.id)}>
+              {t('Upload report PDF', 'రిపోర్ట్ PDF అప్‌లోడ్')}
+            </AppButton>
           ) : null}
           {s.status === 'REPORT_AVAILABLE' && s.reportUrl ? (
             <AppButton mode="outlined" onPress={() => { void safeOpenUrl(s.reportUrl, setError); }}>

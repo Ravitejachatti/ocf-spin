@@ -152,7 +152,7 @@ export default function NewCase() {
           .map((asset) => ({
             uri: asset.uri,
             name: asset.fileName ?? asset.uri.split('/').pop() ?? 'evidence',
-            mimeType: asset.mimeType ?? 'image/jpeg',
+            mimeType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'),
           }));
         return [...old, ...additions].slice(0, config.maxCasePhotos);
       });

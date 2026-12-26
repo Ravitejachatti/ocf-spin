@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Text, TextInput } from 'react-native-paper';
+import { AudioModule, RecordingPresets, setAudioModeAsync, useAudioRecorder } from 'expo-audio';
 import { configApi, expertApi } from '../../../src/api/staff';
 import { safeOpenUrl } from '../../../src/utils/safeActions';
 import type { CaseCategoryItem, CaseHistoryEvent, CaseSummary } from '../../../src/api/domain';
@@ -28,6 +29,47 @@ export default function ExpertCaseDetailScreen() {
   const [error, setError] = useState<string | null>(null);
   const [question, setQuestion] = useState('');
   const [answer, setAnswer] = useState('');
+  const [isRecording, setIsRecording] = useState(false);
+  const audioRecorder = useAudioRecorder(RecordingPresets.HIGH_QUALITY);
+
+  const toggleRecording = async () => {
+    if (!item) return;
+    setError(null);
+    if (isRecording) {
+      setBusy(true);
+      try {
+        await audioRecorder.stop();
+        setIsRecording(false);
+        const uri = audioRecorder.uri;
+        if (!uri) {
+          setError(t('No audio recorded. Please try again.', 'ఆడియో రికార్డ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.'));
+          return;
+        }
+        await expertApi.uploadVoice(item.id, uri, `voice-${Date.now()}.m4a`, 'audio/mp4');
+        await load();
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t('Voice upload failed.', 'వాయిస్ అప్‌లోడ్ విఫలమైంది.'));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
+
+    try {
+      const permission = await AudioModule.requestRecordingPermissionsAsync();
+      if (!permission.granted) {
+        setError(t('Microphone permission is required to record voice answers.', 'వాయిస్ సమాధానం రికార్డ్ చేయడానికి మైక్రోఫోన్ అనుమతి అవసరం.'));
+        return;
+      }
+      await setAudioModeAsync({ allowsRecording: true, playsInSilentMode: true });
+      await audioRecorder.prepareToRecordAsync();
+      audioRecorder.record();
+      setIsRecording(true);
+    } catch (err) {
+      setIsRecording(false);
+      setError(err instanceof Error ? err.message : t('Could not start recording.', 'రికార్డింగ్ ప్రారంభించలేకపోయాము.'));
+    }
+  };
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -93,7 +135,12 @@ export default function ExpertCaseDetailScreen() {
               {item.isPriority ? <StatusBadge status="PRIORITY" tone="danger" /> : null}
             </View>
             <Text style={styles.label}>{t('Farmer', 'రైతు')}</Text>
-            <Text>{item.farmer?.name ?? '-'}{item.farmer?.mobileNumber ? ` (${item.farmer.mobileNumber})` : ''}</Text>
+            <Text>
+              {item.farmer?.name ?? item.farmerContact?.name ?? '-'}
+              {(item.farmer?.mobileNumber ?? item.farmerContact?.mobileNumber)
+                ? ` (${item.farmer?.mobileNumber ?? item.farmerContact?.mobileNumber})`
+                : ''}
+            </Text>
             <Text style={styles.label}>{t('Crop / Category', 'పంట / వర్గం')}</Text>
             <Text>{item.crop?.name ?? item.cropName ?? t('General', 'సాధారణ')} · {item.category?.name ?? '-'}</Text>
             <Text style={styles.label}>{t('Problem description', 'సమస్య వివరణ')}</Text>
@@ -173,6 +220,23 @@ export default function ExpertCaseDetailScreen() {
                   onPress={() => runAction(() => expertApi.answerCase(item.id, answer.trim()))}
                 >
                   {t('Submit answer', 'సమాధానం పంపండి')}
+                </AppButton>
+              </AppCard>
+
+              <AppCard>
+                <Text style={styles.sectionTitle}>{t('Voice message for farmer', 'రైతుకు వాయిస్ సందేశం')}</Text>
+                <AppButton
+                  mode={isRecording ? 'contained' : 'outlined'}
+                  buttonColor={isRecording ? colors.danger : undefined}
+                  disabled={busy}
+                  loading={busy && !isRecording}
+                  onPress={() => {
+                    void toggleRecording();
+                  }}
+                >
+                  {isRecording
+                    ? t('Stop & upload voice note', 'ఆపి వాయిస్ అప్‌లోడ్ చేయండి')
+                    : t('Record voice note', 'వాయిస్ నోట్ రికార్డ్ చేయండి')}
                 </AppButton>
               </AppCard>
             </>

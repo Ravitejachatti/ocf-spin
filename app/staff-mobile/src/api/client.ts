@@ -79,13 +79,50 @@ export async function apiRequest<T>(
   }
 }
 
-// Uses XMLHttpRequest instead of fetch() because React Native 0.88's fetch throws
-// "Unsupported FormDataPart implementation" for { uri, name, type } FormData parts.
-// XHR streams file:// and content:// URIs natively on Android & iOS without buffering files in JS RAM.
-export async function apiUpload<T>(path: string, assetUri: string, fileName: string, mimeType: string): Promise<T> {
+import { Platform } from 'react-native';
+
+export async function apiUpload<T>(
+  path: string,
+  assetUri: string,
+  fileName: string,
+  mimeType: string,
+  retried = false,
+): Promise<T> {
   const form = new FormData();
+  if (Platform.OS === 'web') {
+    const fileRes = await fetch(assetUri);
+    const blob = await fileRes.blob();
+    form.append('file', new File([blob], fileName, { type: mimeType || blob.type || 'application/octet-stream' }));
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 120_000);
+    try {
+      const response = await fetch(`${API_BASE_URL}${path}`, {
+        method: 'POST',
+        headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
+        body: form,
+        signal: controller.signal,
+      });
+      if (response.status === 401 && !retried && refreshTokenFn) {
+        const refreshed = await refreshTokenFn();
+        if (refreshed) return apiUpload<T>(path, assetUri, fileName, mimeType, true);
+      }
+      const payload = response.headers.get('content-type')?.includes('application/json')
+        ? await response.json()
+        : undefined;
+      if (!response.ok) {
+        const code = (payload as { code?: string } | undefined)?.code;
+        throw new ApiError(normalizedMessage(payload, response.status), response.status, code);
+      }
+      return payload as T;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  // Native (Android/iOS): XMLHttpRequest avoids React Native 0.88 fetch's
+  // "Unsupported FormDataPart implementation" error and streams files natively.
   form.append('file', { uri: assetUri, name: fileName, type: mimeType } as unknown as Blob);
-  return new Promise<T>((resolve, reject) => {
+  const res = await new Promise<{ status: number; payload: unknown }>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open('POST', `${API_BASE_URL}${path}`);
     xhr.timeout = 120_000;
@@ -99,15 +136,20 @@ export async function apiUpload<T>(path: string, assetUri: string, fileName: str
       } catch {
         payload = undefined;
       }
-      if (xhr.status >= 200 && xhr.status < 300) {
-        resolve(payload as T);
-      } else {
-        const code = (payload as { code?: string } | undefined)?.code;
-        reject(new ApiError(normalizedMessage(payload, xhr.status), xhr.status, code));
-      }
+      resolve({ status: xhr.status, payload });
     };
     xhr.onerror = () => reject(new ApiError('Upload failed. Check your connection and try again.', 0));
     xhr.ontimeout = () => reject(new ApiError('The upload timed out. Check your connection and try again.', 0));
     xhr.send(form);
   });
+
+  if (res.status === 401 && !retried && refreshTokenFn) {
+    const refreshed = await refreshTokenFn();
+    if (refreshed) return apiUpload<T>(path, assetUri, fileName, mimeType, true);
+  }
+  if (res.status >= 200 && res.status < 300) {
+    return res.payload as T;
+  }
+  const code = (res.payload as { code?: string } | undefined)?.code;
+  throw new ApiError(normalizedMessage(res.payload, res.status), res.status, code);
 }

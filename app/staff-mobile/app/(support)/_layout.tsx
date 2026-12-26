@@ -8,5 +8,6 @@ export default function SupportLayout() {
   const { session, loading } = useAuth();
   if (loading) return null;
   if (!session || session.role !== 'SUPPORT_AGENT') return <Redirect href={routes.login} />;
+  if (session.mustChangePassword) return <Redirect href={routes.changePassword} />;
   return <Stack screenOptions={{ headerShown: false }} />;
 }

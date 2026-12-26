@@ -34,8 +34,12 @@ export default function ResetPasswordScreen() {
     setBusy(true);
     try {
       await requestPasswordReset(mobileNumber.trim());
-      setInfo(t('OTP requested. Check your messages or server console.', 'OTP పంపబడింది.'));
-      setStep('verify');
+      setInfo(
+        t(
+          'Request sent to Administrators. Contact an Administrator to receive a temporary password.',
+          'అడ్మినిస్ట్రేటర్‌కు అభ్యర్థన పంపబడింది. తాత్కాలిక పాస్‌వర్డ్ కోసం అడ్మినిస్ట్రేటర్‌ను సంప్రదించండి.',
+        ),
+      );
     } catch (err) {
       setError(err instanceof Error ? err.message : t('Failed to request OTP.', 'OTP అభ్యర్థన విఫలమైంది.'));
     } finally {
@@ -45,8 +49,8 @@ export default function ResetPasswordScreen() {
 
   const onReset = async () => {
     setError(null);
-    if (!code.trim() || newPassword.length < 6) {
-      setError(t('Enter OTP and a new password (min 6 chars).', 'OTP మరియు కొత్త పాస్‌వర్డ్ నమోదు చేయండి.'));
+    if (!code.trim() || newPassword.length < 8) {
+      setError(t('Enter reset token and a new password (min 8 chars).', 'రీసెట్ టోకెన్ మరియు కొత్త పాస్‌వర్డ్ (కనీసం 8 అక్షరాలు) నమోదు చేయండి.'));
       return;
     }
     setBusy(true);

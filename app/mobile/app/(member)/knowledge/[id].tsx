@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Image, StyleSheet, View } from 'react-native';
+import { Image, Linking, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from 'react-native-paper';
 import { memberApi, Article, Product } from '../../../src/api/member';
 import { domainApi } from '../../../src/api/domain';
@@ -72,7 +72,7 @@ export default function ArticleDetail() {
       <Text style={styles.section}>{article.expertSolution}</Text>
       {article.evidenceMediaUrls.map((url) => /\.(jpg|jpeg|png|webp)/i.test(url)
         ? <Image key={url} source={{ uri: url }} style={styles.image} />
-        : <Text key={url}>{url}</Text>)}
+        : <AppButton key={url} mode="outlined" onPress={() => void Linking.openURL(url)}>{t('Open video / file', 'వీడియో / ఫైల్ తెరవండి')}</AppButton>)}
       <AppButton mode="outlined" onPress={() => void toggleBookmark()}>{bookmarked ? t('Remove bookmark', 'బుక్‌మార్క్ తీసివేయి') : t('Bookmark', 'బుక్‌మార్క్')}</AppButton>
       <View style={styles.box}>
         <Text variant="titleMedium">{t('Feedback', 'అభిప్రాయం')}</Text>

@@ -794,11 +794,27 @@ export class MarketplaceService {
         bi('Verify the UPI payment before confirming this order', 'ఈ ఆర్డర్‌ను ధృవీకరించే ముందు UPI చెల్లింపును ధృవీకరించండి'),
       );
     }
-    return this.transitionOrder(orderId, adminId, [OrderStatus.PLACED], OrderStatus.CONFIRMED, 'order.confirm');
+    const updated = await this.transitionOrder(orderId, adminId, [OrderStatus.PLACED], OrderStatus.CONFIRMED, 'order.confirm');
+    await this.notifications.create(
+      updated.farmerId,
+      'order.confirmed',
+      bi('Your order is confirmed', 'మీ ఆర్డర్ నిర్ధారించబడింది'),
+      bi(`${updated.orderNumber} has been confirmed and is being packed`, `${updated.orderNumber} నిర్ధారించబడింది మరియు ప్యాక్ చేయబడుతోంది`),
+      `/marketplace/orders/${orderId}`,
+    );
+    return updated;
   }
 
   async shipOrder(orderId: string, adminId: string): Promise<Order> {
-    return this.transitionOrder(orderId, adminId, [OrderStatus.CONFIRMED], OrderStatus.SHIPPED, 'order.ship');
+    const updated = await this.transitionOrder(orderId, adminId, [OrderStatus.CONFIRMED], OrderStatus.SHIPPED, 'order.ship');
+    await this.notifications.create(
+      updated.farmerId,
+      'order.shipped',
+      bi('Your order has shipped', 'మీ ఆర్డర్ పంపబడింది'),
+      bi(`${updated.orderNumber} is on the way`, `${updated.orderNumber} దారిలో ఉంది`),
+      `/marketplace/orders/${orderId}`,
+    );
+    return updated;
   }
 
   async deliverOrder(orderId: string, adminId: string): Promise<Order> {
@@ -823,8 +839,18 @@ export class MarketplaceService {
 
   // Restocks every line item — a cancellation before delivery means the
   // reserved inventory goes back on the shelf.
-  async cancelOrder(orderId: string, adminId: string): Promise<Order> {
+  async cancelOrder(orderId: string, actorId: string, actorRole?: Role): Promise<Order> {
     const existing = await this.getOrderOrThrow(orderId);
+    if (actorRole === Role.MEMBER) {
+      if (existing.farmerId !== actorId) {
+        throw new ForbiddenException(bi('This order does not belong to you', 'ఈ ఆర్డర్ మీది కాదు'));
+      }
+      if (existing.status !== OrderStatus.PLACED && existing.status !== OrderStatus.CONFIRMED) {
+        throw new BadRequestException(
+          bi('You can only cancel an order before it ships', 'ఆర్డర్ పంపడానికి ముందు మాత్రమే రద్దు చేయగలరు'),
+        );
+      }
+    }
     if (existing.status === OrderStatus.DELIVERED || existing.status === OrderStatus.CANCELLED) {
       throw new BadRequestException(
         bi(`Cannot cancel an order in ${existing.status} status`, `${existing.status} స్థితిలో ఉన్న ఆర్డర్‌ను రద్దు చేయలేరు`),
@@ -852,12 +878,12 @@ export class MarketplaceService {
           balanceAfter: balance,
           reason: `Order ${existing.orderNumber} cancelled`,
           orderId,
-          actorId: adminId,
+          actorId,
         });
       }
       return tx.order.findUniqueOrThrow({ where: { id: orderId }, include: { items: true } });
     }, TX_OPTIONS);
-    await this.audit.log({ actorId: adminId, action: 'order.cancel', entityType: 'Order', entityId: orderId });
+    await this.audit.log({ actorId, action: 'order.cancel', entityType: 'Order', entityId: orderId });
     for (const r of restocked) await this.stockAlerts.afterStockGiven(r.productId, r.before, r.after);
     await this.notifications.create(
       updated.farmerId,

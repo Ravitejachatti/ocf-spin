@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { Alert, Image, StyleSheet, View } from 'react-native';
+import { Alert, Image, Linking, StyleSheet, View } from 'react-native';
 import { Text, TextInput } from 'react-native-paper';
 import * as ImagePicker from 'expo-image-picker';
 import { domainApi, CaseItem, CaseEvent } from '../../../src/api/domain';
@@ -84,7 +84,7 @@ export default function CaseDetail() {
       onPick(result.assets.map((asset) => ({
         uri: asset.uri,
         name: asset.fileName ?? asset.uri.split('/').pop() ?? 'evidence',
-        mimeType: asset.mimeType ?? 'image/jpeg',
+        mimeType: asset.mimeType ?? (asset.type === 'video' ? 'video/mp4' : 'image/jpeg'),
       })));
     }
   };
@@ -140,7 +140,13 @@ export default function CaseDetail() {
           <Text variant="titleMedium">{t('Evidence', 'సాక్ష్యం')}</Text>
           {item.evidenceMediaUrls.map((url) => (
             <View key={url} style={styles.evidenceItem}>
-              {isImageUrl(url) ? <Image source={{ uri: url }} style={styles.evidenceImage} /> : <Text>{url}</Text>}
+              {isImageUrl(url) ? (
+                <Image source={{ uri: url }} style={styles.evidenceImage} />
+              ) : (
+                <AppButton mode="outlined" onPress={() => void Linking.openURL(url)}>
+                  {t('Open video / file', 'వీడియో / ఫైల్ తెరవండి')}
+                </AppButton>
+              )}
               {item.status !== 'CLOSED' ? <AppButton mode="text" onPress={() => removeEvidence(url)}>{t('Remove', 'తీసివేయి')}</AppButton> : null}
             </View>
           ))}
@@ -211,7 +217,13 @@ export default function CaseDetail() {
             ? t(statusLabels[event.kind].en, statusLabels[event.kind].te)
             : event.kind}</Text>
           {event.text ? <Text>{event.text}</Text> : null}
-          {event.mediaUrl ? <Text>{event.mediaUrl}</Text> : null}
+          {event.mediaUrl ? (
+            <AppButton mode="outlined" onPress={() => void Linking.openURL(event.mediaUrl!)}>
+              {event.kind === 'EXPERT_VOICE'
+                ? t('Play voice message', 'వాయిస్ సందేశం వినండి')
+                : t('Open media', 'మీడియా తెరవండి')}
+            </AppButton>
+          ) : null}
           {event.actorName ? <Text style={styles.actor}>{event.actorName}</Text> : null}
         </View>
       ))}

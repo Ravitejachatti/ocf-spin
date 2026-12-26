@@ -82,7 +82,7 @@ export default function ModeratorCaseDetailScreen() {
               {item.isPriority ? <StatusBadge status="PRIORITY" tone="danger" /> : null}
             </View>
             <Text style={styles.label}>{t('Farmer', 'రైతు')}</Text>
-            <Text>{item.farmer?.name ?? '-'}</Text>
+            <Text>{item.farmer?.name ?? item.farmerContact?.name ?? '-'}</Text>
             <Text style={styles.label}>{t('Crop / Category', 'పంట / వర్గం')}</Text>
             <Text>{item.crop?.name ?? item.cropName ?? t('General', 'సాధారణ')} · {item.category?.name ?? '-'}</Text>
             <Text style={styles.label}>{t('Problem', 'సమస్య')}</Text>
@@ -124,7 +124,7 @@ export default function ModeratorCaseDetailScreen() {
             </AppCard>
           ) : null}
 
-          {item.status === 'UNDER_REVIEW' || item.status === 'SUBMITTED' ? (
+          {item.status === 'UNDER_REVIEW' ? (
             <AppCard>
               <Text style={styles.sectionTitle}>{t('Assign verified expert', 'ధృవీకరించిన నిపుణుడిని కేటాయించండి')}</Text>
               {experts.length === 0 ? (

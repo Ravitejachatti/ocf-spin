@@ -71,10 +71,10 @@ export class OrdersController {
     return this.marketplaceService.deliverOrder(id, user.userId);
   }
 
-  @Roles(Role.ADMINISTRATOR)
+  @Roles(Role.ADMINISTRATOR, Role.MEMBER)
   @Post(':id/cancel')
   cancel(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
-    return this.marketplaceService.cancelOrder(id, user.userId);
+    return this.marketplaceService.cancelOrder(id, user.userId, user.role as Role);
   }
 
   // Per-line fulfillment status — separate from the whole-order state

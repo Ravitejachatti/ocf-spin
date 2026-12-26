@@ -11,6 +11,7 @@ export default function AdminLayout() {
 
   if (loading) return null;
   if (!session || session.role !== 'ADMINISTRATOR') return <Redirect href={routes.login} />;
+  if (session.mustChangePassword) return <Redirect href={routes.changePassword} />;
 
   return (
     <Tabs

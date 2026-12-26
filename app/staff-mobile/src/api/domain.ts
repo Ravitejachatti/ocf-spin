@@ -37,6 +37,7 @@ export interface CaseSummary {
   category?: { id: string; name: string } | null;
   crop?: { id: string; name: string; nameTe?: string | null } | null;
   farmer?: { id: string; name: string; mobileNumber?: string; userCode?: string } | null;
+  farmerContact?: { id?: string; name?: string; mobileNumber?: string; userCode?: string } | null;
   farmLand?: { id: string; label: string; address?: string; landSizeAcres?: number } | null;
   assignedExpert?: { id: string; name: string } | null;
 }
@@ -74,6 +75,7 @@ export interface SoilSampleItem {
   reportUrl?: string | null;
   createdAt: string;
   farmer?: { id: string; name: string; mobileNumber?: string; userCode?: string } | null;
+  farmerContact?: { id?: string; name?: string; mobileNumber?: string; userCode?: string } | null;
   farmLand?: { id: string; label: string; address?: string } | null;
 }
 
@@ -150,6 +152,7 @@ export interface OrderItem {
   deliveryAddress?: string | null;
   createdAt: string;
   farmer?: { id: string; name: string; mobileNumber?: string; userCode?: string } | null;
+  farmerContact?: { id?: string; name?: string; mobileNumber?: string; userCode?: string } | null;
   user?: { id: string; name: string; mobileNumber?: string; userCode?: string } | null;
   items: OrderLineItem[];
 }

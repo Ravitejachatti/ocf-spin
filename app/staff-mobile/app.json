@@ -8,7 +8,13 @@
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "plugins": [
-      "expo-notifications"
+      [
+        "expo-notifications",
+        {
+          "defaultChannel": "alerts"
+        }
+      ],
+      "expo-audio"
     ],
     "ios": {
       "supportsTablet": true,

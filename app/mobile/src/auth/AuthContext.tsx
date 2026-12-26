@@ -30,13 +30,15 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [loading, setLoading] = useState(true);
   const refreshInFlightRef = useRef<Promise<string | null> | null>(null);
   const refreshFnRef = useRef<() => Promise<string | null>>(async () => null);
+  const sessionEpochRef = useRef(0);
 
-  const persist = useCallback(async (next: Session | null) => {
+  const persist = useCallback(async (next: Session | null, options?: { skipPushRegister?: boolean }) => {
+    sessionEpochRef.current += 1;
     setSessionState(next);
     configureApi({ accessToken: next?.accessToken ?? null, refreshToken: () => refreshFnRef.current() });
     if (next) {
       await setItemAsync(SESSION_KEY, JSON.stringify(next));
-      void registerPushToken();
+      if (!options?.skipPushRegister) void registerPushToken();
     } else {
       await deleteItemAsync(SESSION_KEY);
     }
@@ -45,17 +47,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const refreshInFlightRefresh = useCallback(async (): Promise<string | null> => {
     if (!session?.refreshToken) return null;
     if (!refreshInFlightRef.current) {
+      const epochAtStart = sessionEpochRef.current;
+      const baseSession = session;
       refreshInFlightRef.current = (async () => {
         try {
-          const result = await apiRequest<{ accessToken: string; refreshToken: string; role: string }>('/auth/refresh', {
+          const result = await apiRequest<{ accessToken: string; refreshToken: string; role?: string }>('/auth/refresh', {
             method: 'POST',
-            body: { refreshToken: session.refreshToken },
+            body: { refreshToken: baseSession.refreshToken },
             token: null,
           });
-          const next = { ...session, accessToken: result.accessToken, refreshToken: result.refreshToken, role: normalizeRole(result.role) };
-          await persist(next);
+          // Ignore stale refresh responses if the user logged out or switched accounts in-flight.
+          if (epochAtStart !== sessionEpochRef.current) return null;
+          const next = {
+            ...baseSession,
+            accessToken: result.accessToken,
+            refreshToken: result.refreshToken,
+            role: result.role ? normalizeRole(result.role) : baseSession.role,
+          };
+          await persist(next, { skipPushRegister: true });
           return next.accessToken;
         } catch {
+          if (epochAtStart !== sessionEpochRef.current) return null;
           await persist(null);
           return null;
         } finally {
@@ -112,6 +124,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [persist]);
 
   const logout = useCallback(async () => {
+    // Bump epoch immediately before any await so in-flight refreshes cannot resurrect the session.
+    sessionEpochRef.current += 1;
     if (session?.accessToken) {
       await unregisterPushToken();
       try { await apiRequest('/auth/logout', { method: 'POST' }); } catch {}
@@ -127,7 +141,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const changePassword = useCallback(async (currentPassword: string, newPassword: string) => {
     await apiRequest('/users/me/password', { method: 'POST', body: { currentPassword, newPassword } });
-  }, []);
+    // Backend revokes all refresh tokens on password change; sign out cleanly to re-auth with the new password.
+    await unregisterPushToken();
+    await persist(null);
+  }, [persist]);
 
   const value = useMemo(() => ({ session, loading, register, verifyOtp, login, logout, requestPasswordReset, changePassword }),
     [session, loading, register, verifyOtp, login, logout, requestPasswordReset, changePassword]);

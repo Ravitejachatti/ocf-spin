@@ -186,8 +186,8 @@ export default function AdminTaxonomyScreen() {
                 </View>
                 <Switch
                   value={c.isActive}
-                  disabled={busy}
-                  onValueChange={(next) => { void run(() => configApi.updateCrop(c.id, { isActive: next }), t('Crop updated.', 'అప్‌డేట్ అయింది.')); }}
+                  disabled
+                  onValueChange={() => undefined}
                 />
               </View>
             </AppCard>
