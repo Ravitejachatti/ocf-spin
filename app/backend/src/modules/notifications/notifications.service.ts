@@ -74,6 +74,8 @@ export class NotificationsService {
         const messages = chunk.map((to) => ({
           to,
           sound: 'default',
+          priority: 'high',
+          channelId: 'alerts',
           title,
           body,
           data: { type, ...(linkPath ? { linkPath } : {}) },
