@@ -2,19 +2,24 @@
 FROM node:22-alpine AS builder
 WORKDIR /app
 
+# Prisma requires OpenSSL on Alpine to detect the right query engine
+RUN apk add --no-cache openssl
+
 COPY package.json package-lock.json ./
 RUN npm ci
 
 COPY prisma ./prisma
 RUN npx prisma generate
 
-COPY tsconfig.json tsconfig.build.json nest-cli.json ./
+COPY tsconfig.json nest-cli.json ./
 COPY src ./src
 RUN npm run build
 
 FROM node:22-alpine AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+
+RUN apk add --no-cache openssl
 
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev && npm cache clean --force
