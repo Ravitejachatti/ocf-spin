@@ -69,24 +69,34 @@ export async function apiRequest<T>(
   }
 }
 
+// Uses XMLHttpRequest instead of fetch() because React Native 0.88's fetch throws
+// "Unsupported FormDataPart implementation" for { uri, name, type } FormData parts.
+// XHR streams file:// and content:// URIs natively on Android & iOS without buffering videos in JS RAM.
 export async function apiUpload<T>(path: string, assetUri: string, fileName: string, mimeType: string): Promise<T> {
   const form = new FormData();
   form.append('file', { uri: assetUri, name: fileName, type: mimeType } as any);
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 30_000);
-  try {
-    const response = await fetch(`${API_BASE_URL}${path}`, {
-      method: 'POST',
-      headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : {},
-      body: form,
-      signal: controller.signal,
-    });
-    const payload = response.headers.get('content-type')?.includes('application/json')
-      ? await response.json()
-      : undefined;
-    if (!response.ok) throw new ApiError(normalizedMessage(payload, response.status), response.status, payload?.code);
-    return payload as T;
-  } finally {
-    clearTimeout(timeout);
-  }
+  return new Promise<T>((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', `${API_BASE_URL}${path}`);
+    xhr.timeout = 120_000;
+    if (accessToken) {
+      xhr.setRequestHeader('Authorization', `Bearer ${accessToken}`);
+    }
+    xhr.onload = () => {
+      let payload: any;
+      try {
+        payload = xhr.responseText ? JSON.parse(xhr.responseText) : undefined;
+      } catch {
+        payload = undefined;
+      }
+      if (xhr.status >= 200 && xhr.status < 300) {
+        resolve(payload as T);
+      } else {
+        reject(new ApiError(normalizedMessage(payload, xhr.status), xhr.status, payload?.code));
+      }
+    };
+    xhr.onerror = () => reject(new ApiError('Upload failed. Check your connection and try again.', 0));
+    xhr.ontimeout = () => reject(new ApiError('The upload timed out. Check your connection and try again.', 0));
+    xhr.send(form);
+  });
 }
