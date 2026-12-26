@@ -185,10 +185,17 @@ export class HariharaaService {
   // that hasn't ended" — see membership-access.ts. Both dates only ever move through a
   // verified payment or an Administrator's grant, so a customer renewing early, or whose
   // renewal is rejected, keeps what they already had, and nothing needs a sweep job.
+  private readonly subscriberCache = new Map<string, { value: boolean; at: number }>();
+
   async isActiveSubscriber(userId: string): Promise<boolean> {
     if (!(await this.plans.isMembershipRequired())) return true; // membership switched off: open to all
+    const cached = this.subscriberCache.get(userId);
+    if (cached && Date.now() - cached.at < 30_000) return cached.value;
     const subscription = await this.prisma.hariharaaSubscription.findUnique({ where: { userId } });
-    return computeAccess(subscription).hasAccess;
+    const value = computeAccess(subscription).hasAccess;
+    if (this.subscriberCache.size > 5000) this.subscriberCache.clear();
+    this.subscriberCache.set(userId, { value, at: Date.now() });
+    return value;
   }
 
   // ---------- Customer: pay ----------

@@ -14,6 +14,13 @@ interface JwtPayload {
   mobileNumber: string;
 }
 
+const USER_CACHE_TTL_MS = 30_000;
+const userCache = new Map<string, { isActive: boolean; mustChangePassword: boolean; at: number }>();
+
+export function invalidateJwtUserCache(userId: string) {
+  userCache.delete(userId);
+}
+
 @Injectable()
 export class JwtStrategy extends PassportStrategy(Strategy) {
   constructor(
@@ -27,11 +34,20 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     });
   }
 
-  // Checked against the DB on every request (not just at login) so an
-  // Administrator deactivating an account takes effect immediately instead
-  // of after the 15-minute access token expires.
+  // Checked against the DB (cached briefly in memory to avoid an extra DB round-trip on every
+  // single request) so deactivation still takes effect quickly without slowing down every click.
   async validate(payload: JwtPayload): Promise<AuthenticatedUser> {
-    const user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { isActive: true, mustChangePassword: true } });
+    const cached = userCache.get(payload.sub);
+    let user: { isActive: boolean; mustChangePassword: boolean } | null = null;
+    if (cached && Date.now() - cached.at < USER_CACHE_TTL_MS) {
+      user = { isActive: cached.isActive, mustChangePassword: cached.mustChangePassword };
+    } else {
+      user = await this.prisma.user.findUnique({ where: { id: payload.sub }, select: { isActive: true, mustChangePassword: true } });
+      if (user) {
+        if (userCache.size > 5000) userCache.clear();
+        userCache.set(payload.sub, { ...user, at: Date.now() });
+      }
+    }
     if (!user?.isActive) {
       throw new UnauthorizedException(bi('This account is deactivated', 'ఈ ఖాతా నిష్క్రియం చేయబడింది'));
     }

@@ -161,12 +161,12 @@ export const FIELD_QUESTIONS: ChoiceQuestion[] = [
     question: { en: 'How have you farmed this land so far?', te: 'ఇప్పటి వరకు ఈ భూమిలో మీరు ఎలా సాగు చేశారు?' },
     summary: { en: 'Farming so far', te: 'ఇప్పటి వరకు సాగు' },
     options: [
-      { id: 'chemical', label: { en: 'Chemical', te: 'రసాయనిక' } },
-      { id: 'organic', label: { en: 'Organic', te: 'సేంద్రియ' } },
-      { id: 'to-ocf-from-chemical', label: { en: 'Transforming to OCF Organic from Chemical', te: 'రసాయనిక నుండి OCF సేంద్రియానికి మారుతున్నాను' } },
-      { id: 'to-ocf-from-natural', label: { en: 'Transforming to OCF Organic from Natural', te: 'ప్రకృతి సాగు నుండి OCF సేంద్రియానికి మారుతున్నాను' } },
-      { id: 'to-ocf-from-organic', label: { en: 'Transforming to OCF Organic from Organic', te: 'సేంద్రియ నుండి OCF సేంద్రియానికి మారుతున్నాను' } },
-      { id: 'natural', label: { en: 'Natural farming', te: 'ప్రకృతి' } },
+      { id: 'chemical', label: { en: 'Conventional Poisonous Chemical', te: 'సంప్రదాయ విషపూరిత రసాయనిక సాగు' } },
+      { id: 'organic', label: { en: 'Conventional Vermi Based Organic', te: 'సంప్రదాయ వర్మీ ఆధారిత సేంద్రియ సాగు' } },
+      { id: 'ocf-spin', label: { en: 'OCF-SPIN Method Organic/Natural Farming', te: 'OCF-SPIN పద్ధతి సేంద్రియ / ప్రకృతి సాగు' } },
+      { id: 'to-ocf-from-chemical', label: { en: 'Transforming to OCF-SPIN from Conventional Poisonous Chemical Farming', te: 'సంప్రదాయ విషపూరిత రసాయనిక సాగు నుండి OCF-SPIN కు మారుతున్నాను' } },
+      { id: 'to-ocf-from-natural', label: { en: 'Transforming to OCF Organic from Cow-Based Natural Farming / Vermi Based Organic Farming', te: 'గో ఆధారిత ప్రకృతి సాగు / వర్మీ ఆధారిత సేంద్రియ సాగు నుండి OCF సేంద్రియానికి మారుతున్నాను' } },
+      { id: 'natural', label: { en: 'So Called Do Nothing Farming', te: 'ఏమీ చేయని సాగు (డూ నథింగ్ ఫార్మింగ్)' } },
     ],
   },
 ];

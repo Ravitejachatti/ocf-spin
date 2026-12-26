@@ -159,6 +159,7 @@ model User {
   articlesAuthored          KnowledgeArticle[]     @relation("KnowledgeAuthor")
   articlesReviewed          KnowledgeArticle[]     @relation("KnowledgeReviewer")
   notifications             Notification[]
+  devicePushTokens          DevicePushToken[]
   articleFeedback           ArticleFeedback[]
   articleBookmarks          ArticleBookmark[]
   articleViews              ArticleView[]
@@ -227,8 +228,16 @@ model FarmLand {
   // What the farmer says about each crop, all optional: lower-cased crop name ->
   // { variety?, status?: PLANTED | PLANNED, date?: YYYY-MM-DD (planted on / planned for) }
   cropDetails   Json?
-  latitude      Float? // optional GPS pin, captured via the browser's Geolocation
-  longitude     Float? // API — easier for a farmer standing in the field than typing an address
+  latitude            Float? // optional GPS pin, captured via the browser's Geolocation
+  longitude           Float? // API — easier for a farmer standing in the field than typing an address
+  // Land classification & government-style administrative location (optional for legacy parcels)
+  landType            String? // "MAGANI" (wetland/irrigated) | "MERAKA" (dryland/chalaka)
+  state               String?
+  district            String?
+  mandal              String?
+  village             String?
+  surveyNumber        String?
+  surveyNumberUnknown Boolean  @default(false)
   // Set when a farmer "deletes" a parcel that has cases or soil samples: hidden from their lists
   // and pickers, but kept so those cases and reports still make sense.
   archivedAt    DateTime?
@@ -545,6 +554,18 @@ model Notification {
 
   @@index([userId, isRead])
   @@index([userId, createdAt])
+}
+
+model DevicePushToken {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  token     String   @unique
+  platform  String // "android" | "ios" | "web"
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 // Module 5 — Learning Management: "Courses, Lessons, Videos, Audio, PDF,

@@ -38,7 +38,7 @@ export class UsersService {
       throw new ConflictException(bi('Mobile number already registered', 'మొబైల్ నంబర్ ఇప్పటికే నమోదు అయింది'));
     }
 
-    const passwordHash = await bcrypt.hash(dto.temporaryPassword, 12);
+    const passwordHash = await bcrypt.hash(dto.temporaryPassword, 10);
     const user = await this.prisma.user.create({
       data: {
         mobileNumber: dto.mobileNumber,
@@ -131,7 +131,7 @@ export class UsersService {
     const temporaryPassword = generateTemporaryPassword();
     await this.prisma.user.update({
       where: { id: targetId },
-      data: { passwordHash: await bcrypt.hash(temporaryPassword, 12), mustChangePassword: true },
+      data: { passwordHash: await bcrypt.hash(temporaryPassword, 10), mustChangePassword: true },
     });
     await this.prisma.refreshToken.updateMany({ where: { userId: targetId, revoked: false }, data: { revoked: true } });
     // The password itself is never written to the audit log.
@@ -180,7 +180,7 @@ export class UsersService {
     }
     await this.prisma.user.update({
       where: { id: userId },
-      data: { passwordHash: await bcrypt.hash(dto.newPassword, 12), mustChangePassword: false },
+      data: { passwordHash: await bcrypt.hash(dto.newPassword, 10), mustChangePassword: false },
     });
     await this.prisma.refreshToken.updateMany({ where: { userId, revoked: false }, data: { revoked: true } });
     await this.audit.log({ actorId: userId, action: 'user.password_change', entityType: 'User', entityId: userId });

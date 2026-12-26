@@ -7,6 +7,13 @@ coverage/
 .env
 .env.local
 
+# Local database dumps (may contain user/phone data — never commit)
+app/backend/prisma/data/*.sql
+app/backend/prisma/data/exported-*.json
+
+# Firebase service account private keys — NEVER commit
+*firebase-adminsdk*.json
+
 # OS/editor cruft
 .DS_Store
 Thumbs.db

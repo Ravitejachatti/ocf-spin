@@ -3,6 +3,8 @@ import type { CropDetail } from '../lib/cropAge';
 
 export type CropDetailInput = CropDetail & { crop: string };
 
+export type LandType = 'MAGANI' | 'MERAKA';
+
 export interface FarmLand {
   id: string;
   label: string;
@@ -15,6 +17,13 @@ export interface FarmLand {
   cropDetails?: Record<string, CropDetail> | null;
   latitude: number | null;
   longitude: number | null;
+  landType?: LandType | null;
+  state?: string | null;
+  district?: string | null;
+  mandal?: string | null;
+  village?: string | null;
+  surveyNumber?: string | null;
+  surveyNumberUnknown?: boolean;
   createdAt: string;
 }
 
@@ -37,6 +46,13 @@ export function createFarm(
     cropDetails?: CropDetailInput[];
     latitude?: number;
     longitude?: number;
+    landType?: LandType;
+    state?: string;
+    district?: string;
+    mandal?: string;
+    village?: string;
+    surveyNumber?: string;
+    surveyNumberUnknown?: boolean;
   },
 ) {
   return apiRequest<FarmLand>('/farms', { method: 'POST', body: data, token });
@@ -45,7 +61,22 @@ export function createFarm(
 export function updateFarm(
   token: string,
   id: string,
-  data: { label?: string; address?: string; landSizeAcres?: number; primaryCrops?: string[]; cropDetails?: CropDetailInput[]; latitude?: number; longitude?: number },
+  data: {
+    label?: string;
+    address?: string;
+    landSizeAcres?: number;
+    primaryCrops?: string[];
+    cropDetails?: CropDetailInput[];
+    latitude?: number;
+    longitude?: number;
+    landType?: LandType;
+    state?: string;
+    district?: string;
+    mandal?: string;
+    village?: string;
+    surveyNumber?: string;
+    surveyNumberUnknown?: boolean;
+  },
 ) {
   return apiRequest<FarmLand>(`/farms/${id}`, { method: 'PATCH', body: data, token });
 }

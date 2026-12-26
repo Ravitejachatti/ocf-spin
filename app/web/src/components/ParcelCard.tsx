@@ -4,12 +4,14 @@ import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
-import { updateFarm, type FarmLand } from '../api/farms';
+import { updateFarm, type FarmLand, type LandType } from '../api/farms';
 import type { SoilSample } from '../api/soilLab';
 import { Bi, BiValue } from '../i18n/Bi';
 import { strings, sampleStatusLabel } from '../i18n/strings';
 import { CropChips } from './CropChips';
 import type { Crop } from '../api/configuration';
+import { composeLocationAddress, LandLocationSelect, type LandLocationValue } from './LandLocationSelect';
+import { computeAcresDecimal, decimalToParts, formatAcresAndCents, LandSizeInput, type LandSizeParts } from './LandSizeInput';
 
 // One parcel on the dashboard: its details (editable in place), the crops it grows, its soil tests
 // with a one-tap request for another, and Delete.
@@ -33,15 +35,31 @@ export function ParcelCard({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [label, setLabel] = useState(farm.label);
-  const [address, setAddress] = useState(farm.address);
-  const [size, setSize] = useState(String(farm.landSizeAcres));
+  const [landType, setLandType] = useState<LandType>(farm.landType ?? 'MAGANI');
+  const [location, setLocation] = useState<LandLocationValue>({
+    state: farm.state ?? '',
+    district: farm.district ?? '',
+    mandal: farm.mandal ?? '',
+    village: farm.village ?? '',
+  });
+  const [surveyNumber, setSurveyNumber] = useState(farm.surveyNumber ?? '');
+  const [surveyUnknown, setSurveyUnknown] = useState(!!farm.surveyNumberUnknown);
+  const [sizeParts, setSizeParts] = useState<LandSizeParts>(() => decimalToParts(farm.landSizeAcres));
   const [crops, setCrops] = useState<string[]>(farm.primaryCrops);
   const [details, setDetails] = useState<Record<string, CropDetail>>(farm.cropDetails ?? {});
 
   function startEdit() {
     setLabel(farm.label);
-    setAddress(farm.address);
-    setSize(String(farm.landSizeAcres));
+    setLandType(farm.landType ?? 'MAGANI');
+    setLocation({
+      state: farm.state ?? '',
+      district: farm.district ?? '',
+      mandal: farm.mandal ?? '',
+      village: farm.village ?? '',
+    });
+    setSurveyNumber(farm.surveyNumber ?? '');
+    setSurveyUnknown(!!farm.surveyNumberUnknown);
+    setSizeParts(decimalToParts(farm.landSizeAcres));
     setCrops(farm.primaryCrops);
     setDetails(farm.cropDetails ?? {});
     setError(null);
@@ -55,6 +73,12 @@ export function ParcelCard({
       setError(`${strings.cropsRequired.en} / ${strings.cropsRequired.te}`);
       return;
     }
+    const totalAcres = computeAcresDecimal(sizeParts);
+    if (totalAcres <= 0) {
+      setError('Please enter a valid land size / దయచేసి సరైన భూమి పరిమాణం నమోదు చేయండి');
+      return;
+    }
+    const composedAddress = composeLocationAddress(location) || farm.address;
     setSaving(true);
     setError(null);
     const cropDetails = cropDetailsPayload(crops, details);
@@ -62,9 +86,16 @@ export function ParcelCard({
     try {
       const updated = await updateFarm(session.accessToken, farm.id, {
         label: label.trim(),
-        address: address.trim(),
-        landSizeAcres: Number(size),
+        address: composedAddress,
+        landSizeAcres: totalAcres,
         primaryCrops: crops,
+        landType,
+        state: location.state || undefined,
+        district: location.district || undefined,
+        mandal: location.mandal || undefined,
+        village: location.village || undefined,
+        surveyNumber: surveyUnknown ? undefined : surveyNumber.trim() || undefined,
+        surveyNumberUnknown: surveyUnknown,
         // sent empty only to clear what was there
         ...(cropDetails.length > 0 || hadDetails ? { cropDetails } : {}),
       });
@@ -79,9 +110,16 @@ export function ParcelCard({
 
   const addedOn = new Date(farm.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
   const mine = [...samples].sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  const formattedSize = formatAcresAndCents(farm.landSizeAcres);
+  const landTypeText =
+    farm.landType === 'MAGANI'
+      ? `${strings.landTypeMagani.en} / ${strings.landTypeMagani.te}`
+      : farm.landType === 'MERAKA'
+        ? `${strings.landTypeMeraka.en} / ${strings.landTypeMeraka.te}`
+        : null;
 
   return (
-    <div className="farm-item">
+    <div className="farm-item parcel-detail-panel">
       {editing ? (
         <form onSubmit={save}>
           {error && <div className="error-banner">{error}</div>}
@@ -92,16 +130,40 @@ export function ParcelCard({
             <Bi id="parcelLabelField" />
             <input value={label} onChange={(e) => setLabel(e.target.value)} minLength={2} required />
           </label>
-          <label>
-            <Bi id="addressField" />
-            <input value={address} onChange={(e) => setAddress(e.target.value)} minLength={5} required />
-          </label>
-          <label>
-            <Bi id="landSizeField" />
-            <input type="number" step="0.01" min="0.01" value={size} onChange={(e) => setSize(e.target.value)} required />
-          </label>
           <div>
-            <Bi id="cropsPickLabel" />
+            <Bi id="landTypeLabel" />
+            <div className="land-type-row" role="radiogroup">
+              <label className={`option-card${landType === 'MAGANI' ? ' selected' : ''}`}>
+                <input type="radio" name={`edit-landType-${farm.id}`} checked={landType === 'MAGANI'} onChange={() => setLandType('MAGANI')} />
+                <BiValue value={strings.landTypeMagani} />
+              </label>
+              <label className={`option-card${landType === 'MERAKA' ? ' selected' : ''}`}>
+                <input type="radio" name={`edit-landType-${farm.id}`} checked={landType === 'MERAKA'} onChange={() => setLandType('MERAKA')} />
+                <BiValue value={strings.landTypeMeraka} />
+              </label>
+            </div>
+          </div>
+          <LandLocationSelect value={location} onChange={setLocation} required={false} />
+          <div>
+            <Bi id="landSurveyNumberLabel" />
+            <div className="survey-row">
+              <input
+                type="text"
+                value={surveyUnknown ? '' : surveyNumber}
+                disabled={surveyUnknown}
+                onChange={(e) => setSurveyNumber(e.target.value)}
+                placeholder={surveyUnknown ? strings.landSurveyUnknownLabel.te : '123/A'}
+              />
+              <label className="checkbox-label">
+                <input type="checkbox" checked={surveyUnknown} onChange={(e) => setSurveyUnknown(e.target.checked)} />
+                <BiValue value={strings.landSurveyUnknownLabel} />
+              </label>
+            </div>
+            <BiValue value={strings.landSurveyHint} as="p" className="hint" />
+          </div>
+          <LandSizeInput value={sizeParts} onChange={setSizeParts} />
+          <div>
+            <Bi id="landSizeCropsLabel" />
             <CropChips crops={cropList} value={crops} onChange={setCrops} />
           </div>
           <CropDetailsFields crops={crops} known={cropList} value={details} onChange={setDetails} />
@@ -116,10 +178,20 @@ export function ParcelCard({
         </form>
       ) : (
         <>
-          <div className="label">{farm.label}</div>
-          <div className="meta">
-            {farm.address} · {farm.landSizeAcres} acres · {farm.primaryCrops.join(', ')}
+          <div className="label">
+            {farm.landType === 'MAGANI' ? '🌾 ' : farm.landType === 'MERAKA' ? '🏜️ ' : '📍 '}
+            {farm.label}
           </div>
+          <div className="meta">
+            {farm.address} · {formattedSize.en} ({formattedSize.te}) · {farm.primaryCrops.join(', ')}
+          </div>
+          {landTypeText && <div className="meta">{landTypeText}</div>}
+          {(farm.surveyNumberUnknown || farm.surveyNumber) && (
+            <div className="meta">
+              {strings.landSurveyNumberLabel.en}:{' '}
+              {farm.surveyNumberUnknown ? `${strings.landSurveyUnknownLabel.en} / ${strings.landSurveyUnknownLabel.te}` : farm.surveyNumber}
+            </div>
+          )}
           {farm.primaryCrops.map((name) => {
             const line = cropSummary(farm, name);
             return line === null ? null : (

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react
 import { createPortal } from 'react-dom';
 import { TOURS, tourStorageKey, type Audience, type TourStep } from './steps';
 import { CLOSE_NAV_EVENT, OPEN_NAV_EVENT } from '../components/navConfig';
-import { Bi } from '../i18n/Bi';
+import { Bi, BiValue } from '../i18n/Bi';
 import { track } from '../telemetry/track';
 import { strings } from '../i18n/strings';
 
@@ -53,6 +53,8 @@ export function Tour({ audience, userId, ready }: { audience: Audience; userId?:
   const cardRef = useRef<HTMLDivElement>(null);
   const nextRef = useRef<HTMLButtonElement>(null);
   const key = tourStorageKey(audience, userId);
+  // New farmers must finish the full tour on their first visit (no Skip, Close, or Esc).
+  const mandatory = audience === 'MEMBER' && !seenBefore(key);
 
   const begin = useCallback(() => {
     const usable = TOURS[audience].filter((s) => !s.target || findTarget(s));
@@ -151,6 +153,7 @@ export function Tour({ audience, userId, ready }: { audience: Audience; userId?:
     if (!steps) return;
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
+        if (mandatory) return;
         track('tour', `${audience}: skipped at step ${index + 1}`);
         close();
       }
@@ -159,7 +162,7 @@ export function Tour({ audience, userId, ready }: { audience: Audience; userId?:
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [steps, close, audience, index]);
+  }, [steps, close, audience, index, mandatory]);
 
   if (!steps || !step) return null;
 
@@ -201,35 +204,43 @@ export function Tour({ audience, userId, ready }: { audience: Audience; userId?:
             {strings.tourStepOf.en.replace('{n}', String(index + 1)).replace('{total}', String(steps.length))} /{' '}
             {strings.tourStepOf.te.replace('{n}', String(index + 1)).replace('{total}', String(steps.length))}
           </div>
-          {/* the cross does what "Skip tour" does — it is just easier to find */}
-          <button
-            type="button"
-            className="tour-close"
-            aria-label={`${strings.tourSkip.en} / ${strings.tourSkip.te}`}
-            title={`${strings.tourSkip.en} / ${strings.tourSkip.te}`}
-            onClick={() => {
-              track('tour', `${audience}: skipped at step ${index + 1}`);
-              close();
-            }}
-          >
-            <span aria-hidden="true">✕</span>
-          </button>
+          {!mandatory && (
+            <button
+              type="button"
+              className="tour-close"
+              aria-label={`${strings.tourSkip.en} / ${strings.tourSkip.te}`}
+              title={`${strings.tourSkip.en} / ${strings.tourSkip.te}`}
+              onClick={() => {
+                track('tour', `${audience}: skipped at step ${index + 1}`);
+                close();
+              }}
+            >
+              <span aria-hidden="true">✕</span>
+            </button>
+          )}
         </div>
+        {mandatory && (
+          <div className="tour-mandatory-note" role="note">
+            <BiValue value={strings.tourMandatoryNotice} />
+          </div>
+        )}
         <p className="tour-text">
           <span className="bi-en">{step.en}</span>
           <span className="bi-te">{step.te}</span>
         </p>
         <div className="tour-actions">
-          <button
-            type="button"
-            className="secondary tour-skip"
-            onClick={() => {
-              track('tour', `${audience}: skipped at step ${index + 1}`);
-              close();
-            }}
-          >
-            <Bi id="tourSkip" />
-          </button>
+          {!mandatory && (
+            <button
+              type="button"
+              className="secondary tour-skip"
+              onClick={() => {
+                track('tour', `${audience}: skipped at step ${index + 1}`);
+                close();
+              }}
+            >
+              <Bi id="tourSkip" />
+            </button>
+          )}
           <div className="tour-nav">
             {index > 0 && (
               <button type="button" className="secondary" onClick={() => setIndex(index - 1)}>

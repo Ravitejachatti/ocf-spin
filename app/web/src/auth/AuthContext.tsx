@@ -23,6 +23,7 @@ interface AuthContextValue {
   session: Session | null;
   register: (mobileNumber: string, password: string, name: string) => Promise<RegisterResult>;
   verifyRegistrationOtp: (mobileNumber: string, code: string) => Promise<{ role: string }>;
+  verifyRegistrationFirebaseOtp: (firebaseIdToken: string) => Promise<{ role: string }>;
   login: (mobileNumber: string, password: string) => Promise<{ role: string; mustChangePassword: boolean }>;
   logout: () => void;
   // Tells the store's Administrators that this person wants their password reset. Never returns a code.
@@ -93,6 +94,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return { role };
   }, []);
 
+  const verifyRegistrationFirebaseOtp = useCallback(async (firebaseIdToken: string) => {
+    const result = await apiRequest<{ accessToken: string; refreshToken: string; role: string }>('/auth/otp/verify-firebase', {
+      method: 'POST',
+      body: { firebaseIdToken, purpose: 'REGISTRATION' },
+    });
+    const role = normalizeRole(result.role);
+    await foldGuestCartIntoAccount(result.accessToken, role);
+    setSession({ accessToken: result.accessToken, refreshToken: result.refreshToken, role });
+    return { role };
+  }, []);
+
   const login = useCallback(async (mobileNumber: string, password: string) => {
     const result = await apiRequest<{ accessToken: string; refreshToken: string; role: string; mustChangePassword?: boolean }>('/auth/login', {
       method: 'POST',
@@ -127,11 +139,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       session,
       register,
       verifyRegistrationOtp,
+      verifyRegistrationFirebaseOtp,
       login,
       logout,
       requestPasswordReset,
     }),
-    [session, register, verifyRegistrationOtp, login, logout, requestPasswordReset],
+    [session, register, verifyRegistrationOtp, verifyRegistrationFirebaseOtp, login, logout, requestPasswordReset],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

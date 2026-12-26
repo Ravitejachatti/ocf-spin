@@ -1,4 +1,4 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { Prisma } from '@prisma/client';
 import { PrismaService } from '../../prisma/prisma.service';
 
@@ -7,6 +7,8 @@ import { PrismaService } from '../../prisma/prisma.service';
 // or delete method is exposed on purpose.
 @Injectable()
 export class AuditService {
+  private readonly logger = new Logger(AuditService.name);
+
   constructor(private readonly prisma: PrismaService) {}
 
   async log(params: {
@@ -16,15 +18,19 @@ export class AuditService {
     entityId: string;
     metadata?: Prisma.InputJsonValue;
   }): Promise<void> {
-    await this.prisma.auditLog.create({
-      data: {
-        actorId: params.actorId,
-        action: params.action,
-        entityType: params.entityType,
-        entityId: params.entityId,
-        metadata: params.metadata,
-      },
-    });
+    void this.prisma.auditLog
+      .create({
+        data: {
+          actorId: params.actorId,
+          action: params.action,
+          entityType: params.entityType,
+          entityId: params.entityId,
+          metadata: params.metadata,
+        },
+      })
+      .catch((err) => {
+        this.logger.error(`Failed to write audit log (${params.action} ${params.entityType}:${params.entityId}): ${(err as Error).message}`);
+      });
   }
 
   // Administrator-facing viewer (Charter Module 13 — Security's audit

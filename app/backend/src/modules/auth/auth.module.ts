@@ -4,13 +4,14 @@ import { PassportModule } from '@nestjs/passport';
 import { ConfigModule } from '@nestjs/config';
 import { AuthService } from './auth.service';
 import { AuthController } from './auth.controller';
+import { FirebaseAuthService } from './firebase-auth.service';
 import { JwtStrategy } from './strategies/jwt.strategy';
 import { NotificationsModule } from '../notifications/notifications.module';
 
 @Module({
   imports: [PassportModule, JwtModule.register({}), ConfigModule, NotificationsModule],
   controllers: [AuthController],
-  providers: [AuthService, JwtStrategy],
+  providers: [AuthService, FirebaseAuthService, JwtStrategy],
   exports: [AuthService],
 })
 export class AuthModule {}

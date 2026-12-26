@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { strings } from '../i18n/strings';
 
 const SEEN_KEY = 'agriai.introSeen';
-const DURATION_MS = 6200;
+const DURATION_MS = 10000;
 const RAYS = Array.from({ length: 24 }, (_, i) => i * 15);
 
 function alreadySeen(): boolean {
@@ -15,13 +15,23 @@ function alreadySeen(): boolean {
   }
 }
 
-// The opening: Sri Matre Namaha with a Ganapathi painting in the middle, a bright sun and moon
-// on the white left half, a sun with rays and planets on the black right half; the halves then
-// slide apart to show the app. Drawn in code (no video), shown once per device, with Skip.
+// The opening: OM with the Ganapathi painting in the middle, OM chanting audio for 10 seconds,
+// a bright sun and moon on the white left half, a sun with rays and planets on the black right
+// half; the halves then slide apart to show the app. Shown once per device, with Skip.
 export function OpeningAnimation() {
   const [show, setShow] = useState(() => !alreadySeen());
+  const [audioBlocked, setAudioBlocked] = useState(false);
+  const audioRef = useRef<HTMLAudioElement | null>(null);
+
+  function stopAudio() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio.pause();
+    audio.currentTime = 0;
+  }
 
   function close() {
+    stopAudio();
     try {
       localStorage.setItem(SEEN_KEY, '1');
     } catch {
@@ -30,16 +40,42 @@ export function OpeningAnimation() {
     setShow(false);
   }
 
+  function enableSound() {
+    const audio = audioRef.current;
+    if (!audio) return;
+    audio
+      .play()
+      .then(() => setAudioBlocked(false))
+      .catch(() => setAudioBlocked(true));
+  }
+
   useEffect(() => {
     if (!show) return;
+    const audio = audioRef.current;
+    if (audio) {
+      audio.volume = 0.85;
+      audio
+        .play()
+        .then(() => setAudioBlocked(false))
+        .catch(() => setAudioBlocked(true));
+    }
+    // Fade out gently during the final second before closing at 10s
+    const fadeTimer = window.setTimeout(() => {
+      if (audioRef.current) audioRef.current.volume = 0.25;
+    }, DURATION_MS - 1200);
     const t = window.setTimeout(close, DURATION_MS);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(fadeTimer);
+      window.clearTimeout(t);
+      stopAudio();
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [show]);
 
   if (!show) return null;
   return (
-    <div className="intro" role="dialog" aria-label="Sri Matre Namaha">
+    <div className="intro" role="dialog" aria-label="OM">
+      <audio ref={audioRef} src="/om-intro.mp3" preload="auto" />
       <div className="intro-half intro-left">
         <div className="intro-sun-l" />
         <div className="intro-moon" />
@@ -81,9 +117,14 @@ export function OpeningAnimation() {
         <div className="intro-medal">
           <img src="/ganapathi.jpg" alt="Ganapathi" />
         </div>
-        <div className="intro-te">శ్రీ మాత్రే నమః</div>
-        <div className="intro-en">Sri Matre Namaha</div>
+        <div className="intro-te">ఓం</div>
+        <div className="intro-en">OM</div>
       </div>
+      {audioBlocked && (
+        <button type="button" className="intro-sound" onClick={enableSound}>
+          🔊 {strings.introPlaySound.en} / {strings.introPlaySound.te}
+        </button>
+      )}
       <button type="button" className="intro-skip" onClick={close}>
         {strings.introSkip.en} / {strings.introSkip.te}
       </button>

@@ -486,17 +486,9 @@ export function NewCasePage() {
               <Bi id="evidenceNotesField" />
               <textarea name="evidenceNotes" value={evidenceNotes} onChange={(e) => setEvidenceNotes(e.target.value)} placeholder={biInline('evidenceNotesField')} rows={3} />
             </label>
-
-            <label className="checkbox-label">
-              <input type="checkbox" name="requestPriority" checked={requestPriority} onChange={(e) => setRequestPriority(e.target.checked)} />
-              <Bi id="requestPriorityLabel" />
-            </label>
           </section>
 
-          <button type="button" onClick={() => handleAction(false)} disabled={busy !== null}>
-            {busy === 'draft' ? <BiValue value={strings.saving} /> : <Bi id="saveDraftButton" />}
-          </button>
-          <button type="button" className="secondary" onClick={() => handleAction(true)} disabled={busy !== null}>
+          <button type="button" onClick={() => handleAction(true)} disabled={busy !== null}>
             {busy === 'submit' ? <BiValue value={strings.submitting} /> : <Bi id="submitCaseButton" />}
           </button>
         </form>

@@ -231,7 +231,17 @@ export function HariharaaSubscriptionPage() {
                     <BiValue value={strings.hariharaaPaymentReferenceHint} as="p" className="hint" />
                     <label>
                       <Bi id="hariharaaTeamCodeField" />
-                      <input name="teamCode" inputMode="numeric" autoComplete="off" maxLength={12} />
+                      <input
+                        name="teamCode"
+                        type="text"
+                        inputMode="numeric"
+                        autoComplete="one-time-code"
+                        pattern="[0-9]{6}"
+                        maxLength={6}
+                        placeholder="6-digit OTP"
+                        onChange={clearCustomValidity}
+                        onInvalid={bilingualInvalidHandler}
+                      />
                     </label>
                     <Bi id="hariharaaTeamCodeHint" as="p" className="hint" />
                     <label>

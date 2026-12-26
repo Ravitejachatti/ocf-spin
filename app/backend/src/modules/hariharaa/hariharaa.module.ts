@@ -10,6 +10,6 @@ import { HariharaaPublicController } from './hariharaa-public.controller';
 @Module({
   controllers: [HariharaaController, HariharaaPublicController],
   providers: [HariharaaService, MembershipPlansService, MembershipRemindersService],
-  exports: [HariharaaService, MembershipPlansService],
+  exports: [HariharaaService, MembershipPlansService, MembershipRemindersService],
 })
 export class HariharaaModule {}

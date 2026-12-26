@@ -27,6 +27,11 @@ export class MembershipRemindersService {
 
   @Cron(CronExpression.EVERY_HOUR)
   async sweep(): Promise<number> {
+    if (process.env.DISABLE_IN_PROCESS_CRON === 'true') return 0;
+    return this.runSweep();
+  }
+
+  async runSweep(): Promise<number> {
     if (!(await this.plans.isMembershipRequired())) return 0;
     const now = new Date();
     const from = new Date(now.getTime() - 8 * 864e5);

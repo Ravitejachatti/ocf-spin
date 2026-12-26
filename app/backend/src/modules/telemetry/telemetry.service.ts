@@ -90,6 +90,11 @@ export class TelemetryService {
 
   @Cron(CronExpression.EVERY_DAY_AT_3AM)
   async sweep() {
+    if (process.env.DISABLE_IN_PROCESS_CRON === 'true') return;
+    return this.runSweep();
+  }
+
+  async runSweep() {
     const cutoff = new Date(Date.now() - RETENTION_DAYS * 86_400_000);
     const { count } = await this.prisma.usageEvent.deleteMany({ where: { createdAt: { lt: cutoff } } });
     if (count > 0) this.logger.log(`Deleted ${count} usage events older than ${RETENTION_DAYS} days`);

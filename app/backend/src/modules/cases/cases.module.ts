@@ -10,6 +10,6 @@ import { KnowledgeModule } from '../knowledge/knowledge.module';
   imports: [ExpertsModule, UploadsModule, KnowledgeModule],
   controllers: [CasesController],
   providers: [CasesService, CasesSchedulerService],
-  exports: [CasesService],
+  exports: [CasesService, CasesSchedulerService],
 })
 export class CasesModule {}

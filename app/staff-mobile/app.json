@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "Organic Carbon Staff",
+    "slug": "organic-carbon-staff",
+    "scheme": "organic-carbon-staff",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "expo-notifications"
+    ],
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.organiccarbon.staff"
+    },
+    "android": {
+      "package": "com.organiccarbon.staff",
+      "googleServicesFile": "./google-services.json",
+      "adaptiveIcon": {
+        "backgroundColor": "#E6F4FE",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "cf78f9c2-59f3-4a52-a46b-0bcedf8d0abc"
+      }
+    },
+    "owner": "raviteja2024"
+  }
+}

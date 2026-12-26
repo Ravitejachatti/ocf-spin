@@ -23,6 +23,7 @@ import { TelemetryModule } from './modules/telemetry/telemetry.module';
 import { SeasonalModule } from './modules/seasonal/seasonal.module';
 import { TesterFeedbackModule } from './modules/tester-feedback/tester-feedback.module';
 import { ReleasesModule } from './modules/releases/releases.module';
+import { InternalModule } from './modules/internal/internal.module';
 import { HealthController } from './health/health.controller';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
@@ -57,6 +58,7 @@ import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
     SeasonalModule,
     TesterFeedbackModule,
     ReleasesModule,
+    InternalModule,
   ],
   controllers: [HealthController],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],

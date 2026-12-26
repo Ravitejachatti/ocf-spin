@@ -1,7 +1,8 @@
-import { Controller, Get, Param, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Param, Post, UseGuards } from '@nestjs/common';
 import { NotificationsService } from './notifications.service';
 import { JwtAuthGuard } from '../../common/guards/jwt-auth.guard';
 import { CurrentUser, AuthenticatedUser } from '../../common/decorators/current-user.decorator';
+import { RegisterDeviceTokenDto, RemoveDeviceTokenDto } from './dto/device-token.dto';
 
 @UseGuards(JwtAuthGuard)
 @Controller('notifications')
@@ -16,6 +17,16 @@ export class NotificationsController {
   @Get('unread-count')
   async unreadCount(@CurrentUser() user: AuthenticatedUser) {
     return { count: await this.notificationsService.unreadCount(user.userId) };
+  }
+
+  @Post('device-token')
+  registerDeviceToken(@Body() dto: RegisterDeviceTokenDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.notificationsService.registerDeviceToken(user.userId, dto.token, dto.platform);
+  }
+
+  @Delete('device-token')
+  removeDeviceToken(@Body() dto: RemoveDeviceTokenDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.notificationsService.removeDeviceToken(user.userId, dto.token);
   }
 
   @Post(':id/read')

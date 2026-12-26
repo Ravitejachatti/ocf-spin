@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '../auth/AuthContext';
 import { ApiError } from '../api/client';
-import { createFarm, deleteFarm, listFarms, type FarmLand } from '../api/farms';
+import { createFarm, deleteFarm, listFarms, type FarmLand, type LandType } from '../api/farms';
 import { listMyCases, type Case } from '../api/cases';
 import { listMySamples, type SoilSample } from '../api/soilLab';
 import { listCrops, type Crop } from '../api/configuration';
@@ -12,6 +12,8 @@ import { ParcelCard } from '../components/ParcelCard';
 import { ListBar } from '../components/ListBar';
 import { CropChips } from '../components/CropChips';
 import { CropDetailsFields } from '../components/CropDetailsFields';
+import { composeLocationAddress, LandLocationSelect, type LandLocationValue } from '../components/LandLocationSelect';
+import { computeAcresDecimal, formatAcresAndCents, LandSizeInput, type LandSizeParts } from '../components/LandSizeInput';
 import { cropDetailsPayload, type CropDetail } from '../lib/cropAge';
 import { getAdviceForMe, type ForMeResult } from '../api/knowledge';
 import { caseCategoryLabel } from '../i18n/strings';
@@ -46,6 +48,12 @@ export function DashboardPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAddForm, setShowAddForm] = useState(false);
+  const [selectedParcelId, setSelectedParcelId] = useState<string | null>(null);
+  const [newLandType, setNewLandType] = useState<LandType>('MAGANI');
+  const [newLocation, setNewLocation] = useState<LandLocationValue>({ state: '', district: '', mandal: '', village: '' });
+  const [newSurveyNumber, setNewSurveyNumber] = useState('');
+  const [newSurveyUnknown, setNewSurveyUnknown] = useState(false);
+  const [newSizeParts, setNewSizeParts] = useState<LandSizeParts>({ acres: '', cents: '', guntalu: '' });
   const [coords, setCoords] = useState<{ latitude: number; longitude: number } | null>(null);
   const [locating, setLocating] = useState(false);
 
@@ -110,9 +118,17 @@ export function DashboardPage() {
     if (!session) return;
     const formEl = event.currentTarget;
     const formData = new FormData(formEl);
-    const label = String(formData.get('label') ?? '');
-    const address = String(formData.get('address') ?? '');
-    const landSizeAcres = Number(formData.get('landSizeAcres') ?? 0);
+    const label = String(formData.get('label') ?? '').trim();
+    const address = composeLocationAddress(newLocation);
+    if (address.length < 5) {
+      setError('Please select State, District, Mandal and Village / దయచేసి రాష్ట్రం, జిల్లా, మండలం మరియు గ్రామం ఎంచుకోండి');
+      return;
+    }
+    const landSizeAcres = computeAcresDecimal(newSizeParts);
+    if (landSizeAcres <= 0) {
+      setError('Please enter a valid land size / దయచేసి సరైన భూమి పరిమాణం నమోదు చేయండి');
+      return;
+    }
     const primaryCrops = newCrops;
     if (primaryCrops.length === 0) {
       setError(`${strings.cropsRequired.en} / ${strings.cropsRequired.te}`);
@@ -126,12 +142,25 @@ export function DashboardPage() {
         address,
         landSizeAcres,
         primaryCrops,
+        landType: newLandType,
+        state: newLocation.state,
+        district: newLocation.district,
+        mandal: newLocation.mandal,
+        village: newLocation.village,
+        surveyNumber: newSurveyUnknown ? undefined : newSurveyNumber.trim() || undefined,
+        surveyNumberUnknown: newSurveyUnknown,
         ...(cropDetails.length > 0 ? { cropDetails } : {}),
         ...(coords ? { latitude: coords.latitude, longitude: coords.longitude } : {}),
       });
       setFarms((prev) => [farm, ...prev]);
+      setSelectedParcelId(farm.id);
       setShowAddForm(false);
       setCoords(null);
+      setNewLandType('MAGANI');
+      setNewLocation({ state: '', district: '', mandal: '', village: '' });
+      setNewSurveyNumber('');
+      setNewSurveyUnknown(false);
+      setNewSizeParts({ acres: '', cents: '', guntalu: '' });
       setNewCrops([]);
       setNewDetails({});
       formEl.reset();
@@ -237,7 +266,7 @@ export function DashboardPage() {
           <div className="top-bar">
             <Bi id="farmLandParcelsHeading" as="h2" />
             <button type="button" className="secondary" onClick={() => setShowAddForm((v) => !v)}>
-              {showAddForm ? <Bi id="cancelButton" /> : <Bi id="addParcelButton" />}
+              {showAddForm ? <Bi id="cancelButton" /> : <Bi id={farms.length > 0 ? 'addAnotherLandButton' : 'addParcelButton'} />}
             </button>
           </div>
 
@@ -253,16 +282,38 @@ export function DashboardPage() {
                   required
                 />
               </label>
-              <label>
-                <Bi id="addressField" />
-                <input
-                  name="address"
-                  placeholder={biInline('addressField')}
-                  onChange={clearCustomValidity}
-                  onInvalid={bilingualInvalidHandler}
-                  required
-                />
-              </label>
+              <div>
+                <Bi id="landTypeLabel" />
+                <div className="land-type-row" role="radiogroup">
+                  <label className={`option-card${newLandType === 'MAGANI' ? ' selected' : ''}`}>
+                    <input type="radio" name="landType" checked={newLandType === 'MAGANI'} onChange={() => setNewLandType('MAGANI')} />
+                    <BiValue value={strings.landTypeMagani} />
+                  </label>
+                  <label className={`option-card${newLandType === 'MERAKA' ? ' selected' : ''}`}>
+                    <input type="radio" name="landType" checked={newLandType === 'MERAKA'} onChange={() => setNewLandType('MERAKA')} />
+                    <BiValue value={strings.landTypeMeraka} />
+                  </label>
+                </div>
+              </div>
+              <LandLocationSelect value={newLocation} onChange={setNewLocation} required />
+              <div>
+                <Bi id="landSurveyNumberLabel" />
+                <div className="survey-row">
+                  <input
+                    type="text"
+                    name="surveyNumber"
+                    value={newSurveyUnknown ? '' : newSurveyNumber}
+                    disabled={newSurveyUnknown}
+                    onChange={(e) => setNewSurveyNumber(e.target.value)}
+                    placeholder={newSurveyUnknown ? strings.landSurveyUnknownLabel.te : '123/A'}
+                  />
+                  <label className="checkbox-label">
+                    <input type="checkbox" checked={newSurveyUnknown} onChange={(e) => setNewSurveyUnknown(e.target.checked)} />
+                    <BiValue value={strings.landSurveyUnknownLabel} />
+                  </label>
+                </div>
+                <BiValue value={strings.landSurveyHint} as="p" className="hint" />
+              </div>
               {/* optional: the place is saved with the parcel and shown right here once captured */}
               <div className="location-row">
                 {coords ? (
@@ -282,20 +333,9 @@ export function DashboardPage() {
                 )}
               </div>
               <BiValue value={strings.locationSharedHint} as="p" className="hint" />
-              <label>
-                <Bi id="landSizeField" />
-                <input
-                  name="landSizeAcres"
-                  type="number"
-                  step="0.01"
-                  min="0.01"
-                  onChange={clearCustomValidity}
-                  onInvalid={bilingualInvalidHandler}
-                  required
-                />
-              </label>
+              <LandSizeInput value={newSizeParts} onChange={setNewSizeParts} />
               <div>
-                <Bi id="cropsPickLabel" />
+                <Bi id="landSizeCropsLabel" />
                 <CropChips crops={cropList} value={newCrops} onChange={setNewCrops} />
               </div>
               <CropDetailsFields crops={newCrops} known={cropList} value={newDetails} onChange={setNewDetails} />
@@ -327,21 +367,53 @@ export function DashboardPage() {
             />
           )}
           {farms.length > 0 && shownFarms.length === 0 && <BiValue value={strings.noMatchesNotice} as="p" className="hint" />}
-          {shownFarms.map((farm) => (
-            <ParcelCard
-              key={farm.id}
-              farm={farm}
-              samples={samples.filter((x) => x.farmLandId === farm.id)}
-              crops={cropList}
-              removing={removingId === farm.id}
-              onUpdated={(updated) => {
-                setFarms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
-                // advice is matched to the crops on the parcels
-                if (session) void getAdviceForMe(session.accessToken).then(setAdvice).catch(() => undefined);
-              }}
-              onDelete={handleRemoveFarm}
-            />
-          ))}
+          {shownFarms.length > 0 && (
+            <div className="parcel-grid" role="list">
+              {shownFarms.map((farm) => {
+                const isSelected = selectedParcelId === farm.id;
+                const formatted = formatAcresAndCents(farm.landSizeAcres);
+                const icon = farm.landType === 'MAGANI' ? '🌾' : farm.landType === 'MERAKA' ? '🏜️' : '📍';
+                return (
+                  <button
+                    type="button"
+                    key={farm.id}
+                    className={`parcel-tile${isSelected ? ' selected' : ''}`}
+                    onClick={() => setSelectedParcelId((curr) => (curr === farm.id ? null : farm.id))}
+                    aria-expanded={isSelected}
+                  >
+                    <span className="parcel-tile-icon" aria-hidden="true">
+                      {icon}
+                    </span>
+                    <span className="parcel-tile-name">{farm.label}</span>
+                    <span className="parcel-tile-meta">{formatted.en}</span>
+                    {farm.landType && (
+                      <span className="parcel-tile-badge">{farm.landType === 'MAGANI' ? 'మాగాణి' : 'మెట్ట'}</span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          {shownFarms
+            .filter((farm) => farm.id === selectedParcelId)
+            .map((farm) => (
+              <ParcelCard
+                key={farm.id}
+                farm={farm}
+                samples={samples.filter((x) => x.farmLandId === farm.id)}
+                crops={cropList}
+                removing={removingId === farm.id}
+                onUpdated={(updated) => {
+                  setFarms((prev) => prev.map((f) => (f.id === updated.id ? updated : f)));
+                  // advice is matched to the crops on the parcels
+                  if (session) void getAdviceForMe(session.accessToken).then(setAdvice).catch(() => undefined);
+                }}
+                onDelete={(target) => {
+                  void handleRemoveFarm(target);
+                  setSelectedParcelId((curr) => (curr === target.id ? null : curr));
+                }}
+              />
+            ))}
         </div>
       )}
     </>

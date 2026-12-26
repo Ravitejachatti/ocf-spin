@@ -1,4 +1,3 @@
-import { FeeCaution } from '../components/FeeCaution';
 import { limitMobile } from '../lib/mobile';
 import { useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
@@ -8,13 +7,15 @@ import { Bi, BiValue } from '../i18n/Bi';
 import { strings, otpSentTo } from '../i18n/strings';
 import { PasswordInput } from '../components/PasswordInput';
 import { bilingualInvalidHandler, clearCustomValidity } from '../i18n/validation';
+import { clearFirebaseRecaptcha, confirmFirebaseOtp, isFirebaseOtpEnabled, sendFirebaseOtp } from '../lib/firebase';
 
 // Two steps only, per 01-Product/05-Target-Users.md — Ravi's journey has no
 // patience for a long form: name/mobile/password, then a single OTP field.
 // There is one account type (Member) — no role picker, no second entry point.
 export function RegisterPage() {
-  const { register, verifyRegistrationOtp } = useAuth();
+  const { register, verifyRegistrationOtp, verifyRegistrationFirebaseOtp } = useAuth();
   const navigate = useNavigate();
+  const useFirebaseOtp = isFirebaseOtpEnabled();
 
   const [step, setStep] = useState<'details' | 'otp'>('details');
   const [name, setName] = useState('');
@@ -32,7 +33,12 @@ export function RegisterPage() {
     setSubmitting(true);
     try {
       const result = await register(mobileNumber, password, name);
-      setDevOtpHint(result.devOtp ?? null);
+      if (useFirebaseOtp) {
+        await sendFirebaseOtp(mobileNumber, 'recaptcha-container');
+        setDevOtpHint(null);
+      } else {
+        setDevOtpHint(result.devOtp ?? null);
+      }
       setStep('otp');
     } catch (err) {
       setError(err instanceof ApiError ? err.message : `${strings.genericError.en} / ${strings.genericError.te}`);
@@ -46,7 +52,12 @@ export function RegisterPage() {
     setError(null);
     setSubmitting(true);
     try {
-      await verifyRegistrationOtp(mobileNumber, otp);
+      if (useFirebaseOtp) {
+        const idToken = await confirmFirebaseOtp(otp);
+        await verifyRegistrationFirebaseOtp(idToken);
+      } else {
+        await verifyRegistrationOtp(mobileNumber, otp);
+      }
       // A brand-new member has not paid yet: go straight to the Pay page (they can still
       // browse and fill a cart afterwards; checkout and farm advice unlock on payment).
       navigate('/hariharaa/subscription');
@@ -93,10 +104,11 @@ export function RegisterPage() {
           <button type="submit" disabled={submitting}>
             {submitting ? <BiValue value={strings.verifying} /> : <Bi id="verifyButton" />}
           </button>
-          <button type="button" className="secondary" onClick={() => setStep('details')}>
+          <button type="button" className="secondary" onClick={() => { clearFirebaseRecaptcha(); setStep('details'); }}>
             <Bi id="backButton" />
           </button>
         </form>
+        <div id="recaptcha-container" />
       </div>
     );
   }
@@ -156,7 +168,14 @@ export function RegisterPage() {
             required
           />
         </label>
-        <FeeCaution checked={understood} onChange={setUnderstood} required />
+        <div className="card fee-caution">
+          <BiValue value={strings.registerPledgeTitle} as="strong" />
+          <BiValue value={strings.registerPledgeText} as="p" />
+          <label className="checkbox-label">
+            <input type="checkbox" checked={understood} required onChange={(e) => setUnderstood(e.target.checked)} />
+            <BiValue value={strings.registerPledgeTick} />
+          </label>
+        </div>
         <button type="submit" disabled={submitting || !understood}>
           {submitting ? <BiValue value={strings.creating} /> : <Bi id="sendCodeButton" />}
         </button>
@@ -168,6 +187,7 @@ export function RegisterPage() {
           <Bi id="loginLink" />
         </Link>
       </p>
+      <div id="recaptcha-container" />
     </div>
   );
 }

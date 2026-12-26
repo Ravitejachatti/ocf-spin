@@ -25,6 +25,11 @@ export class CasesSchedulerService {
 
   @Cron(CronExpression.EVERY_HOUR)
   async sweepStaleWaitingFarmerCases(): Promise<void> {
+    if (process.env.DISABLE_IN_PROCESS_CRON === 'true') return;
+    return this.runSweep();
+  }
+
+  async runSweep(): Promise<void> {
     const cutoff = new Date(Date.now() - WAITING_FARMER_SLA_HOURS * 60 * 60 * 1000);
     const stale = await this.cases.findStaleWaitingFarmer(cutoff);
     if (stale.length === 0) return;

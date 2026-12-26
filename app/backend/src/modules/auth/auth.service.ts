@@ -2,6 +2,8 @@ import { mobileVariants } from '../../common/mobile';
 import {
   ConflictException,
   Injectable,
+  Optional,
+  ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
@@ -19,6 +21,8 @@ import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
 import { RequestOtpDto } from './dto/request-otp.dto';
 import { VerifyOtpDto } from './dto/verify-otp.dto';
+import { VerifyFirebaseOtpDto } from './dto/verify-firebase-otp.dto';
+import { FirebaseAuthService } from './firebase-auth.service';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 
 const OTP_TTL_MINUTES = 10;
@@ -47,6 +51,7 @@ export class AuthService {
     private readonly config: ConfigService,
     private readonly audit: AuditService,
     private readonly notifications: NotificationsService,
+    @Optional() private readonly firebaseAuth?: FirebaseAuthService,
   ) {}
 
   private readonly loginFailures = new Map<string, { count: number; first: number }>();
@@ -95,7 +100,7 @@ export class AuthService {
       throw new ConflictException(bi('Mobile number already registered', 'మొబైల్ నంబర్ ఇప్పటికే నమోదు అయింది'));
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 12);
+    const passwordHash = await bcrypt.hash(dto.password, 10);
     // One account type for everyone who signs up; what they can do depends on membership.
     const role = Role.MEMBER;
     const user = existing
@@ -293,6 +298,56 @@ export class AuthService {
     return { verified: true, resetToken };
   }
 
+  async verifyFirebaseOtp(dto: VerifyFirebaseOtpDto) {
+    if (!this.firebaseAuth) {
+      throw new ServiceUnavailableException(
+        bi('Firebase OTP is not configured on the server', 'సర్వర్‌లో Firebase OTP కాన్ఫిగర్ చేయబడలేదు'),
+      );
+    }
+    const tenDigits = await this.firebaseAuth.verifyPhoneToken(dto.firebaseIdToken);
+    const mobileNumber = await this.storedMobile(tenDigits);
+
+    if (dto.purpose === OtpPurpose.REGISTRATION) {
+      const pending = await this.prisma.user.findUnique({ where: { mobileNumber } });
+      if (!pending || pending.isActive || pending.deactivatedAt) {
+        throw new UnauthorizedException(
+          bi('No pending registration found for this mobile number', 'ఈ మొబైల్ నంబర్‌కు పెండింగ్ నమోదు కనుగొనబడలేదు'),
+        );
+      }
+      const user = await this.prisma.user.update({
+        where: { mobileNumber },
+        data: { isActive: true },
+      });
+      await this.audit.log({
+        actorId: user.id,
+        action: 'user.activate',
+        entityType: 'User',
+        entityId: user.id,
+        metadata: { provider: 'firebase' },
+      });
+      const tokens = await this.issueTokenPair(user.id, user.role, user.mobileNumber);
+      return { verified: true, role: normalizeRole(user.role), ...tokens };
+    }
+
+    const active = await this.prisma.user.findUnique({ where: { mobileNumber } });
+    if (!active?.isActive) {
+      throw new UnauthorizedException(
+        bi('Account not found or inactive', 'ఖాతా కనుగొనబడలేదు లేదా నిష్క్రియంగా ఉంది'),
+      );
+    }
+    const resetToken = crypto.randomBytes(32).toString('hex');
+    await this.prisma.otpVerification.create({
+      data: {
+        mobileNumber,
+        codeHash: this.hashOtp(resetToken),
+        purpose: OtpPurpose.PASSWORD_RESET,
+        expiresAt: new Date(Date.now() + RESET_TOKEN_TTL_MINUTES * 60_000),
+        consumed: false,
+      },
+    });
+    return { verified: true, resetToken };
+  }
+
   async resetPassword(dto: ResetPasswordDto) {
     dto.mobileNumber = await this.storedMobile(dto.mobileNumber);
     const record = await this.prisma.otpVerification.findFirst({
@@ -313,7 +368,7 @@ export class AuthService {
       data: { consumed: true },
     });
 
-    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+    const passwordHash = await bcrypt.hash(dto.newPassword, 10);
     const user = await this.prisma.user.update({
       where: { mobileNumber: dto.mobileNumber },
       data: { passwordHash, mustChangePassword: false },
@@ -393,15 +448,12 @@ export class AuthService {
       },
     });
 
-    // DELIBERATE, TEMPORARY: no SMS/WhatsApp gateway is wired up yet
-    // (Notifications is a later module — 01-Product/04-Product-Roadmap.md),
-    // and every real delivery channel costs money per message. Until that's
-    // built, the code is returned to the client and shown on-screen instead
-    // of texted — this is a known, accepted gap while other modules are
-    // built, NOT a secure verification flow: it doesn't prove the requester
-    // controls that mobile number, so anyone who knows a farmer's number can
-    // see their registration/password-reset code. Must be replaced with a
-    // real send before any real farmer is onboarded onto the live site.
+    const provider = (this.config.get<string>('OTP_PROVIDER') ?? 'dev').toLowerCase();
+    const nodeEnv = (this.config.get<string>('NODE_ENV') ?? '').toLowerCase();
+    if (provider === 'firebase' || provider === 'sms' || nodeEnv === 'production') {
+      // Never return devOtp in production or when a real OTP provider is enabled.
+      return {};
+    }
     // eslint-disable-next-line no-console
     console.log(`[on-screen-otp] ${mobileNumber} (${purpose}): ${code}`);
     return { devCode: code };

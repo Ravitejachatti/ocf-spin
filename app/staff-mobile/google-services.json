@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "245420829458",
+    "project_id": "ocf-spin",
+    "storage_bucket": "ocf-spin.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:245420829458:android:4dfe1358945a136fae21cb",
+        "android_client_info": {
+          "package_name": "com.organiccarbon.mobile"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcaJvwXYQC91I3OloZLfH4zOA4RsbfYeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:245420829458:android:143c5352b38b1817ae21cb",
+        "android_client_info": {
+          "package_name": "com.organiccarbon.staff"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCcaJvwXYQC91I3OloZLfH4zOA4RsbfYeg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

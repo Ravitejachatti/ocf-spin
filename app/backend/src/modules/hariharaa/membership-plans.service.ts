@@ -6,7 +6,7 @@ import { bi } from '../../common/i18n';
 import { CreatePlanDto, UpdatePlanDto } from './dto/plan.dto';
 
 const SETTINGS_ID = 'singleton';
-const REQUIRED_CACHE_MS = 5000;
+const REQUIRED_CACHE_MS = 60_000;
 
 // What can be bought (plans), and whether buying is needed at all (the master switch).
 // Kept apart from HariharaaService, which handles the payments themselves.

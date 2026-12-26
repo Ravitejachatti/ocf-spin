@@ -1,5 +1,5 @@
 import { Type } from 'class-transformer';
-import { ArrayMaxSize, ArrayMinSize, IsArray, IsLatitude, IsLongitude, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
+import { ArrayMaxSize, ArrayMinSize, IsArray, IsBoolean, IsIn, IsLatitude, IsLongitude, IsNumber, IsOptional, IsPositive, IsString, MaxLength, MinLength, ValidateNested } from 'class-validator';
 import { CropDetailDto } from './crop-detail.dto';
 
 export class CreateFarmLandDto {
@@ -39,4 +39,37 @@ export class CreateFarmLandDto {
   @IsOptional()
   @IsLongitude()
   longitude?: number;
+
+  @IsOptional()
+  @IsIn(['MAGANI', 'MERAKA'])
+  landType?: 'MAGANI' | 'MERAKA';
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  state?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  district?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(100)
+  mandal?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(120)
+  village?: string;
+
+  @IsOptional()
+  @IsString()
+  @MaxLength(80)
+  surveyNumber?: string;
+
+  @IsOptional()
+  @IsBoolean()
+  surveyNumberUnknown?: boolean;
 }
