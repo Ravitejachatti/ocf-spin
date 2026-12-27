@@ -38,7 +38,7 @@ async function bootstrap() {
   });
   app.setGlobalPrefix('api/v1');
 
-  const port = process.env.PORT ?? 7000;
+  const port = process.env.PORT ?? 7004;
   await app.listen(port);
   // eslint-disable-next-line no-console
   console.log(`Organic Carbon Farming backend (Stage 1) listening on http://localhost:${port}/api/v1`);

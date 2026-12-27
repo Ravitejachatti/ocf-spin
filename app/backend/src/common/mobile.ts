@@ -8,7 +8,7 @@ import { Matches } from 'class-validator';
 export function canonicalMobile(input: unknown): unknown {
   if (typeof input !== 'string') return input;
   const trimmed = input.trim();
-  if (!/^[+\d][\d\s\-]*$/.test(trimmed)) return trimmed;
+  if (!/^[+\d][\d\s-]*$/.test(trimmed)) return trimmed;
   let digits = trimmed.replace(/\D/g, '');
   if (digits.length === 12 && digits.startsWith('91')) digits = digits.slice(2);
   else if (digits.length === 11 && digits.startsWith('0')) digits = digits.slice(1);

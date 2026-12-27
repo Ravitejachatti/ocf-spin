@@ -1,25 +1,23 @@
 import { useEffect, useRef, useState } from 'react';
 import { strings } from '../i18n/strings';
 
-const SEEN_KEY = 'agriai.introSeen';
 const DURATION_MS = 10000;
 const RAYS = Array.from({ length: 24 }, (_, i) => i * 15);
 
-function alreadySeen(): boolean {
+function shouldSkipIntro(): boolean {
   try {
-    // "?intro=1" on any address plays it again (for testers and demos)
     if (new URLSearchParams(window.location.search).get('intro') === '1') return false;
-    return localStorage.getItem(SEEN_KEY) === '1' || window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   } catch {
-    return true;
+    return false;
   }
 }
 
 // The opening: OM with the Ganapathi painting in the middle, OM chanting audio for 10 seconds,
 // a bright sun and moon on the white left half, a sun with rays and planets on the black right
-// half; the halves then slide apart to show the app. Shown once per device, with Skip.
+// half; the halves then slide apart to show the app. Shown on every visit, with Skip.
 export function OpeningAnimation() {
-  const [show, setShow] = useState(() => !alreadySeen());
+  const [show, setShow] = useState(() => !shouldSkipIntro());
   const [audioBlocked, setAudioBlocked] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
@@ -32,11 +30,6 @@ export function OpeningAnimation() {
 
   function close() {
     stopAudio();
-    try {
-      localStorage.setItem(SEEN_KEY, '1');
-    } catch {
-      // storage blocked — it may show again next time, which is harmless
-    }
     setShow(false);
   }
 

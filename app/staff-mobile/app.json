@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Organic Carbon Staff",
+    "name": "OCF-staff",
     "slug": "organic-carbon-staff",
     "scheme": "organic-carbon-staff",
     "version": "1.0.0",
@@ -24,7 +24,7 @@
       "package": "com.organiccarbon.staff",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EFF1E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

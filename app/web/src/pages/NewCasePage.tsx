@@ -63,7 +63,6 @@ export function NewCasePage() {
   // "Other crop" stays open while its box is emptied to retype
   const [otherCrop, setOtherCrop] = useState(false);
   const [evidenceNotes, setEvidenceNotes] = useState('');
-  const [requestPriority, setRequestPriority] = useState(false);
   const [savedCaseId, setSavedCaseId] = useState<string | null>(null);
   const [restored, setRestored] = useState(false);
   const [queuedNotice, setQueuedNotice] = useState(false);
@@ -107,7 +106,6 @@ export function NewCasePage() {
         setCropName(d.fields.cropName ?? '');
         setOtherCrop(!!d.fields.cropName?.trim());
         setEvidenceNotes(d.fields.evidenceNotes);
-        setRequestPriority(d.fields.requestPriority);
         // a draft kept from before some buttons were reworded may name ones that no longer exist:
         // weeds became a question, and the soil button is now written into the description
         setSymptoms(d.fields.symptoms.filter((id) => SYMPTOMS.some((s) => s.id === id)));
@@ -172,8 +170,8 @@ export function NewCasePage() {
   useEffect(() => () => photos.forEach((p) => URL.revokeObjectURL(p.url)), [photos]);
 
   const fields: CaseDraftFields = useMemo(
-    () => ({ farmLandId, categoryId, cropId, cropName, relatedCaseId, description, evidenceNotes, requestPriority, symptoms, answers }),
-    [farmLandId, categoryId, cropId, cropName, relatedCaseId, description, evidenceNotes, requestPriority, symptoms, answers],
+    () => ({ farmLandId, categoryId, cropId, cropName, relatedCaseId, description, evidenceNotes, requestPriority: false, symptoms, answers }),
+    [farmLandId, categoryId, cropId, cropName, relatedCaseId, description, evidenceNotes, symptoms, answers],
   );
 
   // Keep what is on the screen safe on the phone as it changes.
@@ -232,7 +230,6 @@ export function NewCasePage() {
     setCropName('');
     setOtherCrop(false);
     setEvidenceNotes('');
-    setRequestPriority(false);
     setRestored(false);
     setQueuedNotice(false);
     setError(null);

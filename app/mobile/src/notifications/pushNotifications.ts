@@ -32,7 +32,8 @@ export async function ensureNotificationChannel(): Promise<void> {
   try {
     await Notifications.setNotificationChannelAsync('alerts', {
       name: 'Alerts',
-      importance: Notifications.AndroidImportance.MAX,
+      // 5 === AndroidImportance.MAX (avoids namespace lint warning on expo-notifications v58 types)
+      importance: 5,
       sound: 'default',
       vibrationPattern: [0, 250, 250, 250],
       enableVibrate: true,

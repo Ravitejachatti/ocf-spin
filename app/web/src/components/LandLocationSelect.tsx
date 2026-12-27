@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { DISTRICTS_BY_STATE, INDIAN_STATES, MANDALS_BY_DISTRICT } from '../data/indiaLocations';
+import { DISTRICTS_BY_STATE, INDIAN_STATES, MANDALS_BY_DISTRICT, VILLAGES_BY_MANDAL } from '../data/indiaLocations';
 import { Bi, biInline } from '../i18n/Bi';
 
 const OTHER_VALUE = '__other__';
@@ -25,6 +25,7 @@ export function LandLocationSelect({
 }) {
   const districts = DISTRICTS_BY_STATE[value.state] ?? [];
   const mandals = MANDALS_BY_DISTRICT[value.district] ?? [];
+  const villages = VILLAGES_BY_MANDAL[value.mandal] ?? [];
 
   const [customDistrict, setCustomDistrict] = useState(
     () => !!value.district && districts.length > 0 && !districts.includes(value.district),
@@ -32,9 +33,13 @@ export function LandLocationSelect({
   const [customMandal, setCustomMandal] = useState(
     () => !!value.mandal && mandals.length > 0 && !mandals.includes(value.mandal),
   );
+  const [customVillage, setCustomVillage] = useState(
+    () => !!value.village && villages.length > 0 && !villages.includes(value.village),
+  );
 
   const showDistrictSelect = districts.length > 0 && !customDistrict;
   const showMandalSelect = mandals.length > 0 && !customMandal;
+  const showVillageSelect = villages.length > 0 && !customVillage;
 
   return (
     <div className="land-location-grid">
@@ -46,6 +51,7 @@ export function LandLocationSelect({
           onChange={(e) => {
             setCustomDistrict(false);
             setCustomMandal(false);
+            setCustomVillage(false);
             onChange({ state: e.target.value, district: '', mandal: '', village: '' });
           }}
         >
@@ -67,6 +73,7 @@ export function LandLocationSelect({
             onChange={(e) => {
               const v = e.target.value;
               setCustomMandal(false);
+              setCustomVillage(false);
               if (v === OTHER_VALUE) {
                 setCustomDistrict(true);
                 onChange({ ...value, district: '', mandal: '', village: '' });
@@ -102,6 +109,7 @@ export function LandLocationSelect({
             required={required}
             onChange={(e) => {
               const v = e.target.value;
+              setCustomVillage(false);
               if (v === OTHER_VALUE) {
                 setCustomMandal(true);
                 onChange({ ...value, mandal: '', village: '' });
@@ -131,13 +139,37 @@ export function LandLocationSelect({
 
       <label>
         <Bi id="landVillageLabel" />
-        <input
-          type="text"
-          value={value.village}
-          required={required}
-          placeholder={biInline('landVillagePlaceholder')}
-          onChange={(e) => onChange({ ...value, village: e.target.value })}
-        />
+        {showVillageSelect ? (
+          <select
+            value={value.village}
+            required={required}
+            onChange={(e) => {
+              const v = e.target.value;
+              if (v === OTHER_VALUE) {
+                setCustomVillage(true);
+                onChange({ ...value, village: '' });
+              } else {
+                onChange({ ...value, village: v });
+              }
+            }}
+          >
+            <option value="">{biInline('selectPlaceholder')}</option>
+            {villages.map((vil) => (
+              <option key={vil} value={vil}>
+                {vil}
+              </option>
+            ))}
+            <option value={OTHER_VALUE}>{biInline('landOtherOption')}</option>
+          </select>
+        ) : (
+          <input
+            type="text"
+            value={value.village}
+            required={required}
+            placeholder={biInline('landVillagePlaceholder')}
+            onChange={(e) => onChange({ ...value, village: e.target.value })}
+          />
+        )}
       </label>
     </div>
   );

@@ -1,13 +1,21 @@
 import { useEffect, useState } from 'react';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Image, Pressable, StyleSheet, View } from 'react-native';
-import { IconButton, Menu, Switch, Text, TextInput } from 'react-native-paper';
+import { IconButton, Menu, Text, TextInput } from 'react-native-paper';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import * as ImagePicker from 'expo-image-picker';
 import { ApiError } from '../../../src/api/client';
 import { domainApi, CaseCategory, CaseItem, Crop, FarmLand } from '../../../src/api/domain';
 import { useAuth } from '../../../src/auth/AuthContext';
 import { useI18n } from '../../../src/i18n/I18nContext';
+import {
+  CASE_SYMPTOMS,
+  FARMING_METHODS,
+  IRRIGATION_OPTIONS,
+  SOIL_TYPE_OPTIONS,
+  WEED_GROWTH_OPTIONS,
+  YES_NO_OPTIONS,
+} from '../../../src/constants/farmerCopy';
 import { CaseDraft, EvidenceAsset, loadDrafts, removeDraft, saveDraft } from '../../../src/storage/draftStore';
 import { AppScreen } from '../../../src/components/ui/AppScreen';
 import { AppButton } from '../../../src/components/ui/AppButton';
@@ -40,7 +48,12 @@ export default function NewCase() {
   const [cropId, setCropId] = useState('');
   const [cropName, setCropName] = useState('');
   const [relatedCaseId, setRelatedCaseId] = useState('');
-  const [requestPriority, setRequestPriority] = useState(false);
+  const [farmingMethod, setFarmingMethod] = useState('');
+  const [symptoms, setSymptoms] = useState<string[]>([]);
+  const [soilType, setSoilType] = useState('');
+  const [soilTested, setSoilTested] = useState('');
+  const [weeds, setWeeds] = useState('');
+  const [irrigation, setIrrigation] = useState('');
   const [problem, setProblem] = useState('');
   const [notes, setNotes] = useState('');
   const [photos, setPhotos] = useState<EvidenceAsset[]>([]);
@@ -51,7 +64,7 @@ export default function NewCase() {
   const [step, setStep] = useState(0);
 
   const trimmedProblemLen = problem.trim().length;
-  const problemValid = trimmedProblemLen >= config.minCaseProblemLength;
+  const problemValid = trimmedProblemLen >= config.minCaseProblemLength || symptoms.length > 0;
   const canContinue = step === 0
     ? !!farmLandId && !!categoryId
     : step === 1
@@ -72,6 +85,10 @@ export default function NewCase() {
         setCategories(categoryItems);
         setCrops(cropItems);
         setCases(caseItems);
+        const fallbackCategory = categoryItems.find((c) => c.name === 'Unknown Problem') ?? categoryItems[0];
+        if (fallbackCategory) {
+          setCategoryId((current) => current || fallbackCategory.id);
+        }
         if (params.from) setRelatedCaseId(params.from);
         const saved = params.draftId ? localDrafts.find((draftItem) => draftItem.id === params.draftId) : undefined;
         if (saved) {
@@ -81,7 +98,6 @@ export default function NewCase() {
           setCropId(saved.cropId ?? '');
           setCropName(saved.cropName ?? '');
           setRelatedCaseId(saved.relatedCaseId ?? '');
-          setRequestPriority(!!saved.requestPriority);
           setProblem(saved.problemDescription);
           setNotes(saved.evidenceNotes ?? '');
           setServerCaseId(saved.serverCaseId ?? '');
@@ -105,7 +121,7 @@ export default function NewCase() {
     cropId: cropId || undefined,
     cropName: cropName || undefined,
     relatedCaseId: relatedCaseId || undefined,
-    requestPriority,
+    requestPriority: false,
     problemDescription: problem,
     evidenceNotes: notes,
     evidenceUris: photos.map((photo) => photo.uri),
@@ -115,19 +131,6 @@ export default function NewCase() {
     updatedAt: new Date().toISOString(),
     ...overrides,
   });
-
-  const save = async () => {
-    if (!session) return;
-    setError('');
-    try {
-      const saved = draft();
-      await saveDraft(saved);
-      setDraftId(saved.id);
-      setOutboxNote(t('Draft saved securely on this account.', 'డ్రాఫ్ట్ ఈ ఖాతాలో సురక్షితంగా సేవ్ చేయబడింది.'));
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : t('Could not save draft.', 'డ్రాఫ్ట్ సేవ్ చేయలేకపోయాము.'));
-    }
-  };
 
   const pickPhoto = async () => {
     if (maxReached) return;
@@ -163,16 +166,40 @@ export default function NewCase() {
     setPhotos((old) => old.filter((photo) => photo.uri !== uri));
   };
 
-  const caseBody = () => ({
-    farmLandId,
-    categoryId,
-    cropId: cropId || undefined,
-    cropName: cropName || undefined,
-    relatedCaseId: relatedCaseId || undefined,
-    requestPriority,
-    problemDescription: problem,
-    evidenceNotes: notes || undefined,
-  });
+  const toggleSymptom = (id: string) => {
+    setSymptoms((curr) => (curr.includes(id) ? curr.filter((s) => s !== id) : [...curr, id]));
+  };
+
+  const caseBody = () => {
+    const lines: string[] = [];
+    if (symptoms.length > 0) {
+      const picked = CASE_SYMPTOMS.filter((s) => symptoms.includes(s.id)).map((s) => `${s.labelEn} / ${s.labelTe}`);
+      lines.push(`Symptoms / లక్షణాలు:\n- ${picked.join('\n- ')}`);
+    }
+    if (problem.trim()) lines.push(problem.trim());
+    const meta: string[] = [];
+    const soilObj = SOIL_TYPE_OPTIONS.find((o) => o.id === soilType);
+    if (soilObj) meta.push(`Soil / నేల: ${soilObj.en} / ${soilObj.te}`);
+    const testedObj = YES_NO_OPTIONS.find((o) => o.id === soilTested);
+    if (testedObj) meta.push(`Soil tested at OCF-SPIN lab / ల్యాబ్‌లో మట్టి పరీక్ష: ${testedObj.en} / ${testedObj.te}`);
+    const weedObj = WEED_GROWTH_OPTIONS.find((o) => o.id === weeds);
+    if (weedObj) meta.push(`Weed growth / కలుపు: ${weedObj.en} / ${weedObj.te}`);
+    const waterObj = IRRIGATION_OPTIONS.find((o) => o.id === irrigation);
+    if (waterObj) meta.push(`Water / నీరు: ${waterObj.en} / ${waterObj.te}`);
+    const method = FARMING_METHODS.find((m) => m.id === farmingMethod);
+    if (method) meta.push(`Farming so far / ఇప్పటి వరకు సాగు: ${method.en} / ${method.te}`);
+    if (meta.length > 0) lines.push(meta.join('\n'));
+    return {
+      farmLandId,
+      categoryId,
+      cropId: cropId || undefined,
+      cropName: cropName || undefined,
+      relatedCaseId: relatedCaseId || undefined,
+      requestPriority: false,
+      problemDescription: lines.join('\n\n'),
+      evidenceNotes: notes || undefined,
+    };
+  };
 
   const uploadPhotos = async (id: string) => {
     let updated: CaseItem | null = null;
@@ -236,43 +263,34 @@ export default function NewCase() {
       {step === 0 ? (
         <AppCard style={styles.card}>
           <View style={styles.cardContent}>
-            <Text variant="titleMedium" style={styles.sectionTitle}>{t('Parcel and crop', 'పరసెలు మరియు పంట')}</Text>
+            <Text variant="titleMedium" style={styles.sectionTitle}>{t('Land and crop', 'భూమి మరియు పంట')}</Text>
             <Text style={styles.sectionSubtitle}>
-              {t('Tell us which parcel and issue category this case is about.', 'ఈ కేసు ఏ పరసెలు మరియు సమస్య వర్గానికి సంబంధించినదో తెలియజేయండి.')}
+              {t('Tell us which land and crop this case is about. Our moderator will set the problem category.', 'ఈ కేసు ఏ భూమి మరియు పంటకు సంబంధించినదో తెలియజేయండి. మా మోడరేటర్ సమస్య వర్గాన్ని నిర్ణయిస్తారు.')}
             </Text>
 
             {farms.length === 0 ? (
               <View style={styles.emptyBanner}>
                 <MaterialCommunityIcons name="map-marker-plus-outline" size={24} color={colors.warning} />
                 <View style={styles.emptyBannerText}>
-                  <Text style={styles.emptyBannerTitle}>{t('No parcels added yet', 'ఇంకా పరసెలు జోడించబడలేదు')}</Text>
+                  <Text style={styles.emptyBannerTitle}>{t('No lands added yet', 'ఇంకా భూములు జోడించబడలేదు')}</Text>
                   <Text style={styles.emptyBannerBody}>
-                    {t('Add a farm parcel before creating a case.', 'కేసు సృష్టించే ముందు వ్యవసాయ పరసెలును జోడించండి.')}
+                    {t('Add your land details before creating a case.', 'కేసు సృష్టించే ముందు మీ భూమి వివరాలు జోడించండి.')}
                   </Text>
                 </View>
                 <AppButton mode="outlined" onPress={() => router.push(routes.parcels)}>
-                  {t('Add parcel', 'పరసెలు జోడించండి')}
+                  {t('Add Land', 'భూమిని జోడించండి')}
                 </AppButton>
               </View>
             ) : (
               <SelectField
-                label={t('Parcel', 'పరసెలు')}
+                label={t('Land', 'భూమి')}
                 required
-                placeholder={t('Choose a parcel', 'పరసెలు ఎంచుకోండి')}
+                placeholder={t('Choose your land', 'మీ భూమిని ఎంచుకోండి')}
                 value={farmLandId}
                 options={farms.map((f) => ({ id: f.id, label: f.label }))}
                 onSelect={setFarmLandId}
               />
             )}
-
-            <SelectField
-              label={t('Category', 'వర్గం')}
-              required
-              placeholder={t('Choose a category', 'వర్గాన్ని ఎంచుకోండి')}
-              value={categoryId}
-              options={categories.map((c) => ({ id: c.id, label: c.name }))}
-              onSelect={setCategoryId}
-            />
 
             <SelectField
               label={t('Crop (optional)', 'పంట (ఐచ్ఛికం)')}
@@ -296,6 +314,24 @@ export default function NewCase() {
             )}
 
             <SelectField
+              label={t('How does your field get water?', 'మీ పొలానికి నీరు ఎలా అందుతుంది?')}
+              placeholder={t('Choose irrigation type', 'నీటి వసతిని ఎంచుకోండి')}
+              value={irrigation}
+              options={IRRIGATION_OPTIONS.map((o) => ({ id: o.id, label: `${o.en} / ${o.te}` }))}
+              onSelect={setIrrigation}
+              onClear={() => setIrrigation('')}
+            />
+
+            <SelectField
+              label={t('How have you farmed this land so far?', 'ఇప్పటి వరకు ఈ భూమిలో మీరు ఎలా సాగు చేశారు?')}
+              placeholder={t('Choose farming method', 'సాగు పద్ధతిని ఎంచుకోండి')}
+              value={farmingMethod}
+              options={FARMING_METHODS.map((m) => ({ id: m.id, label: `${m.en} / ${m.te}` }))}
+              onSelect={setFarmingMethod}
+              onClear={() => setFarmingMethod('')}
+            />
+
+            <SelectField
               label={t('Follow-up to (optional)', 'ఇంతకు ముందు కేసు (ఐచ్ఛికం)')}
               placeholder={t('None — new issue', 'ఏదీ లేదు — కొత్త సమస్య')}
               value={relatedCaseId}
@@ -311,18 +347,73 @@ export default function NewCase() {
       ) : step === 1 ? (
         <AppCard style={styles.card}>
           <View style={styles.cardContent}>
-            <Text variant="titleMedium" style={styles.sectionTitle}>{t('Describe the problem', 'సమస్యను వివరించండి')}</Text>
+            <Text variant="titleMedium" style={styles.sectionTitle}>{t('What do you see?', 'మీకు ఏమి కనిపిస్తోంది?')}</Text>
             <Text style={styles.sectionSubtitle}>
-              {t('Share visible symptoms, when they started, and any treatments already tried.', 'కనిపిస్తున్న లక్షణాలు, అవి ఎప్పుడు మొదలయ్యాయి, మరియు ఇప్పటికే చేసిన చికిత్సలను వివరించండి.')}
+              {t('Tap the symptoms you see, or write a few words below.', 'మీకు కనిపించే లక్షణాలను తాకండి లేదా కింద కొన్ని మాటల్లో రాయండి.')}
             </Text>
+
+            <View style={styles.symptomGrid}>
+              {CASE_SYMPTOMS.map((s) => {
+                const on = symptoms.includes(s.id);
+                return (
+                  <Pressable
+                    key={s.id}
+                    style={[styles.symptomTile, on && styles.symptomTileOn]}
+                    onPress={() => toggleSymptom(s.id)}
+                  >
+                    <Text style={styles.symptomIcon}>{s.icon}</Text>
+                    <Text style={styles.symptomText}>{t(s.qEn, s.qTe)}</Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <Text style={styles.miniHeading}>{t('What is your soil like?', 'మీ భూమి స్వభావం ఏమిటి?')}</Text>
+            <View style={styles.chipRow}>
+              {SOIL_TYPE_OPTIONS.map((o) => (
+                <Pressable
+                  key={o.id}
+                  style={[styles.choiceChip, soilType === o.id && styles.choiceChipOn]}
+                  onPress={() => setSoilType((c) => (c === o.id ? '' : o.id))}
+                >
+                  <Text style={[styles.choiceChipText, soilType === o.id && styles.choiceChipTextOn]}>{t(o.en, o.te)}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={styles.miniHeading}>{t('Soil tested at OCF-SPIN lab?', 'మీ మట్టిని OCF-SPIN ల్యాబ్‌లో పరీక్ష చేయించారా?')}</Text>
+            <View style={styles.chipRow}>
+              {YES_NO_OPTIONS.map((o) => (
+                <Pressable
+                  key={o.id}
+                  style={[styles.choiceChip, soilTested === o.id && styles.choiceChipOn]}
+                  onPress={() => setSoilTested((c) => (c === o.id ? '' : o.id))}
+                >
+                  <Text style={[styles.choiceChipText, soilTested === o.id && styles.choiceChipTextOn]}>{t(o.en, o.te)}</Text>
+                </Pressable>
+              ))}
+            </View>
+
+            <Text style={styles.miniHeading}>{t('How much weed growth is there?', 'కలుపు ప్రభావం ఎంత ఉంది?')}</Text>
+            <View style={styles.chipRow}>
+              {WEED_GROWTH_OPTIONS.map((o) => (
+                <Pressable
+                  key={o.id}
+                  style={[styles.choiceChip, weeds === o.id && styles.choiceChipOn]}
+                  onPress={() => setWeeds((c) => (c === o.id ? '' : o.id))}
+                >
+                  <Text style={[styles.choiceChipText, weeds === o.id && styles.choiceChipTextOn]}>{t(o.en, o.te)}</Text>
+                </Pressable>
+              ))}
+            </View>
 
             <TextInput
               mode="outlined"
-              label={t('What is happening? *', 'ఏం జరుగుతోంది? *')}
+              label={t('Add more words (optional if symptoms selected)', 'మరిన్ని వివరాలు (లక్షణాలు ఎంచుకుంటే ఐచ్ఛికం)')}
               value={problem}
               onChangeText={setProblem}
               multiline
-              numberOfLines={5}
+              numberOfLines={4}
               style={styles.textArea}
               outlineColor={colors.border}
               activeOutlineColor={colors.primary}
@@ -421,7 +512,7 @@ export default function NewCase() {
           <AppCard style={styles.card}>
             <View style={styles.cardContent}>
               <Text variant="titleMedium" style={styles.sectionTitle}>{t('Review your case', 'మీ కేసును సమీక్షించండి')}</Text>
-              <ReviewRow label={t('Parcel', 'పరసెలు')} value={selectedFarm?.label ?? '—'} onEdit={() => setStep(0)} editLabel={t('Edit', 'మార్చు')} />
+              <ReviewRow label={t('Land', 'భూమి')} value={selectedFarm?.label ?? '—'} onEdit={() => setStep(0)} editLabel={t('Edit', 'మార్చు')} />
               <ReviewRow label={t('Category', 'వర్గం')} value={selectedCategory?.name ?? '—'} />
               {selectedCrop || cropName ? (
                 <ReviewRow label={t('Crop', 'పంట')} value={selectedCrop?.name ?? cropName} />
@@ -457,24 +548,6 @@ export default function NewCase() {
                   ))}
                 </View>
               ) : null}
-            </View>
-          </AppCard>
-
-          <AppCard style={styles.card}>
-            <View style={styles.priorityCardContent}>
-              <MaterialCommunityIcons name="alert-circle-outline" size={22} color={colors.warning} style={styles.priorityIcon} />
-              <View style={styles.priorityText}>
-                <Text style={styles.priorityTitle}>{t('Request priority review', 'ప్రాధాన్య సమీక్షను అభ్యర్థించండి')}</Text>
-                <Text style={styles.priorityHelper}>
-                  {t('Your request is reviewed by a Moderator or Administrator.', 'మీ అభ్యర్థనను మోడరేటర్ లేదా అడ్మినిస్ట్రేటర్ సమీక్షిస్తారు.')}
-                </Text>
-              </View>
-              <Switch
-                accessibilityLabel={t('Request priority review', 'ప్రాధాన్య సమీక్షను అభ్యర్థించండి')}
-                value={requestPriority}
-                onValueChange={setRequestPriority}
-                color={colors.primary}
-              />
             </View>
           </AppCard>
         </>
@@ -515,11 +588,6 @@ export default function NewCase() {
             </AppButton>
           )}
         </View>
-        {(step > 0 || farmLandId || categoryId || problem.trim()) ? (
-          <AppButton mode="text" disabled={busy} onPress={save}>
-            {t('Save draft', 'డ్రాఫ్ట్ సేవ్ చేయండి')}
-          </AppButton>
-        ) : null}
       </View>
     </AppScreen>
   );
@@ -797,6 +865,38 @@ const styles = StyleSheet.create({
   helper: { color: colors.muted, fontSize: 13, marginTop: spacing.sm, lineHeight: 18 },
   reviewRow: { marginBottom: spacing.sm },
   reviewRowHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  symptomGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.md },
+  symptomTile: {
+    width: '48%',
+    padding: spacing.sm,
+    borderRadius: radius.control,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+    gap: 4,
+  },
+  symptomTileOn: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  symptomIcon: { fontSize: 20 },
+  symptomText: { fontSize: 12, color: colors.ink, lineHeight: 16 },
+  miniHeading: { fontSize: 13, fontWeight: '600', color: colors.ink, marginTop: spacing.xs, marginBottom: 6 },
+  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs, marginBottom: spacing.sm },
+  choiceChip: {
+    paddingHorizontal: spacing.sm,
+    paddingVertical: 6,
+    borderRadius: radius.pill,
+    borderWidth: 1,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
+  choiceChipOn: {
+    borderColor: colors.primary,
+    backgroundColor: colors.primarySoft,
+  },
+  choiceChipText: { fontSize: 12, color: colors.ink },
+  choiceChipTextOn: { color: colors.primary, fontWeight: '600' },
   reviewLabel: { fontSize: 12, color: colors.muted, fontWeight: '500', textTransform: 'uppercase', letterSpacing: 0.4 },
   reviewValue: { fontSize: typography.body, color: colors.ink, marginTop: 2 },
   editLink: { fontSize: typography.label, color: colors.primary, fontWeight: '600' },

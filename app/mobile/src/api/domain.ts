@@ -66,6 +66,8 @@ export interface CropDetailInput extends CropDetail {
   crop: string;
 }
 
+export type LandType = 'MAGANI' | 'MERAKA';
+
 export interface FarmLand {
   id: string;
   label: string;
@@ -76,6 +78,13 @@ export interface FarmLand {
   cropDetails?: Record<string, CropDetail> | null;
   latitude: number | null;
   longitude: number | null;
+  landType?: LandType | null;
+  state?: string | null;
+  district?: string | null;
+  mandal?: string | null;
+  village?: string | null;
+  surveyNumber?: string | null;
+  surveyNumberUnknown?: boolean;
   createdAt: string;
 }
 
@@ -162,6 +171,13 @@ export interface FarmInput {
   cropDetails?: CropDetailInput[];
   latitude?: number;
   longitude?: number;
+  landType?: LandType;
+  state?: string;
+  district?: string;
+  mandal?: string;
+  village?: string;
+  surveyNumber?: string;
+  surveyNumberUnknown?: boolean;
 }
 
 export interface CaseInput {

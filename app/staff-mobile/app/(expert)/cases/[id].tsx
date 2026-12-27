@@ -17,6 +17,8 @@ import { ErrorState, LoadingState } from '../../../src/components/ui/StateView';
 import { StatusBadge } from '../../../src/components/ui/StatusBadge';
 import { colors, spacing } from '../../../src/theme/tokens';
 
+const makeVoiceFileName = () => `voice-${Date.now()}.m4a`;
+
 export default function ExpertCaseDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
@@ -45,7 +47,7 @@ export default function ExpertCaseDetailScreen() {
           setError(t('No audio recorded. Please try again.', 'ఆడియో రికార్డ్ కాలేదు. మళ్ళీ ప్రయత్నించండి.'));
           return;
         }
-        await expertApi.uploadVoice(item.id, uri, `voice-${Date.now()}.m4a`, 'audio/mp4');
+        await expertApi.uploadVoice(item.id, uri, makeVoiceFileName(), 'audio/mp4');
         await load();
       } catch (err) {
         setError(err instanceof Error ? err.message : t('Voice upload failed.', 'వాయిస్ అప్‌లోడ్ విఫలమైంది.'));

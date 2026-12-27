@@ -16,7 +16,7 @@ export default function ResetPasswordScreen() {
   const { requestPasswordReset, resetPasswordWithOtp } = useAuth();
   const { t } = useI18n();
   const router = useRouter();
-  const [step, setStep] = useState<'request' | 'verify'>('request');
+  const [step] = useState<'request' | 'verify'>('request');
   const [mobileNumber, setMobileNumber] = useState('');
   const [code, setCode] = useState('');
   const [newPassword, setNewPassword] = useState('');

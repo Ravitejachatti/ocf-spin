@@ -8,6 +8,7 @@ import { AppScreen } from '../src/components/ui/AppScreen';
 import { AppButton } from '../src/components/ui/AppButton';
 import { ScreenHeader } from '../src/components/ui/ScreenHeader';
 import { ErrorState } from '../src/components/ui/StateView';
+import { PasswordField } from '../src/components/PasswordField';
 import { routes } from '../src/constants/routes';
 import { colors, spacing } from '../src/theme/tokens';
 
@@ -34,10 +35,10 @@ export default function Login() {
       <View style={styles.card}>
         <ScreenHeader title={t('Sign in', 'సైన్ ఇన్')} />
         <TextInput label={t('Mobile number', 'మొబైల్ నంబర్')} value={mobileNumber} onChangeText={setMobileNumber} keyboardType="phone-pad" style={styles.field} />
-        <TextInput label={t('Password', 'పాస్‌వర్డ్')} value={password} onChangeText={setPassword} secureTextEntry style={styles.field} />
+        <PasswordField label={t('Password', 'పాస్‌వర్డ్')} value={password} onChangeText={setPassword} style={styles.field} />
         {error ? <ErrorState label={error} /> : null}
         <AppButton loading={busy} disabled={busy} onPress={submit}>{t('Continue', 'కొనసాగించండి')}</AppButton>
-        <AppButton mode="text" onPress={() => router.push(routes.resetPassword)}>{t('Password reset help', 'పాస్‌వర్డ్ రీసెట్ సహాయం')}</AppButton>
+        <AppButton mode="text" onPress={() => router.push(routes.resetPassword)}>{t('Forgot login credentials?', 'లాగిన్ వివరాలు మర్చిపోయారా?')}</AppButton>
         <AppButton mode="text" onPress={() => router.push(routes.register)}>{t('Create account', 'ఖాతా సృష్టించండి')}</AppButton>
       </View>
     </AppScreen>

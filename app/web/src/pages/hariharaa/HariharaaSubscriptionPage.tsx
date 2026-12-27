@@ -11,6 +11,7 @@ import { TestimonialsGrid } from './TestimonialsGrid';
 import { PostalAddressCard } from '../../components/PostalAddressCard';
 import { getMe } from '../../api/admin';
 import { UpiPaymentCard } from './UpiPaymentCard';
+import { clearFirebaseRecaptcha, confirmFirebaseOtp, isFirebaseOtpEnabled, sendFirebaseOtp } from '../../lib/firebase';
 
 // The customer's Pay page. Flow: see status -> "Pay now" (creates the payment, shows the
 // QR) -> pay in any UPI app -> type the UTR -> "waiting for verification" -> an
@@ -27,6 +28,12 @@ export function HariharaaSubscriptionPage() {
   const [error, setError] = useState<string | null>(null);
   // the member's postal address, asked for once at the first payment (optional)
   const [postalAddress, setPostalAddress] = useState<string | null>(null);
+  const [mobileNumber, setMobileNumber] = useState<string | null>(null);
+  const useFirebaseOtp = isFirebaseOtpEnabled();
+  const [otpSent, setOtpSent] = useState(false);
+  const [otpCode, setOtpCode] = useState('');
+  const [otpVerified, setOtpVerified] = useState(false);
+  const [otpBusy, setOtpBusy] = useState<'send' | 'verify' | null>(null);
 
   useEffect(() => {
     if (!session) return;
@@ -44,9 +51,42 @@ export function HariharaaSubscriptionPage() {
       })
       .finally(() => setLoading(false));
     getMe(session.accessToken)
-      .then((me) => setPostalAddress(me.postalAddress ?? ''))
+      .then((me) => {
+        setPostalAddress(me.postalAddress ?? '');
+        setMobileNumber(me.mobileNumber ?? null);
+      })
       .catch(() => setPostalAddress(null));
+    return () => clearFirebaseRecaptcha();
   }, [session, logout]);
+
+  async function handleSendOtp() {
+    if (!mobileNumber) return;
+    setError(null);
+    setOtpBusy('send');
+    try {
+      await sendFirebaseOtp(mobileNumber, 'sub-recaptcha-container');
+      setOtpSent(true);
+      setOtpVerified(false);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${strings.genericError.en} / ${strings.genericError.te}`);
+    } finally {
+      setOtpBusy(null);
+    }
+  }
+
+  async function handleVerifyOtp() {
+    if (otpCode.trim().length !== 6) return;
+    setError(null);
+    setOtpBusy('verify');
+    try {
+      await confirmFirebaseOtp(otpCode.trim());
+      setOtpVerified(true);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : `${strings.incorrectCodeError.en} / ${strings.incorrectCodeError.te}`);
+    } finally {
+      setOtpBusy(null);
+    }
+  }
 
   async function handleStart() {
     if (!session) return;
@@ -69,7 +109,17 @@ export function HariharaaSubscriptionPage() {
     const utr = String(formData.get('utr') ?? '').trim();
     const teamCode = String(formData.get('teamCode') ?? '').trim();
     const typedNote = String(formData.get('note') ?? '').trim();
-    const note = [teamCode ? `Team code (OTP): ${teamCode}` : '', typedNote].filter(Boolean).join('\n');
+    if (useFirebaseOtp && !otpVerified) {
+      setError(`${strings.hariharaaOtpRequiredError.en} / ${strings.hariharaaOtpRequiredError.te}`);
+      return;
+    }
+    const note = [
+      otpVerified ? 'Mobile OTP verified' : '',
+      teamCode ? `Team code (OTP): ${teamCode}` : '',
+      typedNote,
+    ]
+      .filter(Boolean)
+      .join('\n');
 
     setSubmitting(true);
     setError(null);
@@ -229,26 +279,74 @@ export function HariharaaSubscriptionPage() {
                       <input name="utr" required minLength={6} maxLength={40} onInvalid={bilingualInvalidHandler} onChange={clearCustomValidity} />
                     </label>
                     <BiValue value={strings.hariharaaPaymentReferenceHint} as="p" className="hint" />
-                    <label>
-                      <Bi id="hariharaaTeamCodeField" />
-                      <input
-                        name="teamCode"
-                        type="text"
-                        inputMode="numeric"
-                        autoComplete="one-time-code"
-                        pattern="[0-9]{6}"
-                        maxLength={6}
-                        placeholder="6-digit OTP"
-                        onChange={clearCustomValidity}
-                        onInvalid={bilingualInvalidHandler}
-                      />
-                    </label>
-                    <Bi id="hariharaaTeamCodeHint" as="p" className="hint" />
+                    {useFirebaseOtp && mobileNumber ? (
+                      <div className="field-group">
+                        <div className="field-label">
+                          <Bi id="hariharaaOtpHeading" />
+                        </div>
+                        {otpVerified ? (
+                          <div className="payment-strip" role="status">
+                            ✅ <Bi id="hariharaaOtpVerifiedBadge" />
+                          </div>
+                        ) : (
+                          <>
+                            <div className="button-row">
+                              <button type="button" className="secondary" onClick={handleSendOtp} disabled={otpBusy !== null}>
+                                {otpBusy === 'send'
+                                  ? <BiValue value={strings.hariharaaOtpSending} />
+                                  : <Bi id={otpSent ? 'hariharaaOtpResendButton' : 'hariharaaOtpSendButton'} />}
+                              </button>
+                            </div>
+                            {otpSent && (
+                              <>
+                                <p className="hint">
+                                  {strings.hariharaaOtpSentHint.en.replace('{mobile}', mobileNumber)} / {strings.hariharaaOtpSentHint.te.replace('{mobile}', mobileNumber)}
+                                </p>
+                                <div className="button-row">
+                                  <input
+                                    type="text"
+                                    inputMode="numeric"
+                                    autoComplete="one-time-code"
+                                    maxLength={6}
+                                    value={otpCode}
+                                    onChange={(e) => setOtpCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                                    placeholder="6-digit OTP"
+                                    aria-label={strings.otpCodeLabel.en}
+                                  />
+                                  <button type="button" onClick={handleVerifyOtp} disabled={otpBusy !== null || otpCode.length !== 6}>
+                                    {otpBusy === 'verify' ? <BiValue value={strings.hariharaaOtpVerifying} /> : <Bi id="hariharaaOtpVerifyButton" />}
+                                  </button>
+                                </div>
+                              </>
+                            )}
+                          </>
+                        )}
+                        <div id="sub-recaptcha-container" />
+                      </div>
+                    ) : (
+                      <>
+                        <label>
+                          <Bi id="hariharaaTeamCodeField" />
+                          <input
+                            name="teamCode"
+                            type="text"
+                            inputMode="numeric"
+                            autoComplete="one-time-code"
+                            pattern="[0-9]{6}"
+                            maxLength={6}
+                            placeholder="6-digit OTP"
+                            onChange={clearCustomValidity}
+                            onInvalid={bilingualInvalidHandler}
+                          />
+                        </label>
+                        <Bi id="hariharaaTeamCodeHint" as="p" className="hint" />
+                      </>
+                    )}
                     <label>
                       <Bi id="hariharaaNoteField" />
                       <textarea name="note" rows={2} />
                     </label>
-                    <button type="submit" disabled={submitting}>
+                    <button type="submit" disabled={submitting || (useFirebaseOtp && !!mobileNumber && !otpVerified)}>
                       {submitting ? <BiValue value={strings.hariharaaSubmittingClaim} /> : <Bi id="hariharaaSubmitClaimButton" />}
                     </button>
                   </form>

@@ -23,8 +23,8 @@ const STATUS_LABEL: Record<TesterFeedbackStatus, { en: string; te: string }> = {
 // Strips control characters, invisible direction/zero-width characters (which can make a name or
 // text read as something it is not) and trims; the board shows text only (never HTML).
 const clean = (v: string | undefined | null) =>
-  // eslint-disable-next-line no-control-regex
-  (v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F​-‏‪-‮⁦-⁩﻿]/g, '').trim();
+  // eslint-disable-next-line no-control-regex, no-irregular-whitespace
+  (v ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g, '').trim();
 
 // The testers' board: a page testers use without signing in. What stands in for a sign-in is a
 // secret in the page's address (TesterAccess.key) — an Administrator can replace it, which ends

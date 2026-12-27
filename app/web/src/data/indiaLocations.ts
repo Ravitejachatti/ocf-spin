@@ -136,3 +136,38 @@ export const MANDALS_BY_DISTRICT: Record<string, string[]> = {
   Rangareddy: ['Chevella', 'Farooqnagar', 'Ibrahimpatnam', 'Kandukur', 'Keshampet', 'Maheshwaram', 'Moinabad', 'Rajendranagar', 'Shadnagar', 'Shankarpally', 'Shamshabad', 'Yacharam'],
   'Yadadri Bhuvanagiri': ['Alair', 'Atmakur (M)', 'Bhongir', 'Bibinagar', 'Bommalaramaram', 'Choutuppal', 'Gundala', 'Mothkur', 'Narayanpur', 'Pochampally', 'Rajapet', 'Ramannapet', 'Valigonda'],
 };
+
+// Representative villages (Gramam) keyed by Mandal name; farmers can always choose
+// "Other (type manually)" to enter any village not listed here.
+export const VILLAGES_BY_MANDAL: Record<string, string[]> = {
+  Amaravati: ['Amaravati', 'Dharanikota', 'Didugu', 'Endroyi', 'Jupudi', 'Madduru', 'Munugodu', 'Nekkallu', 'Pedamadduru', 'Vykuntapuram'],
+  Mangalagiri: ['Atmakur', 'Bethapudi', 'Chinakakani', 'Kaza', 'Kuragallu', 'Navuluru', 'Nidamarru', 'Nowlur', 'Nutakki', 'Pedavadlapudi'],
+  Tenali: ['Angalakuduru', 'Burripalem', 'Chinaravuru', 'Kolakaluru', 'Kollipara', 'Nandivelugu', 'Pedaravuru', 'Sangam Jagarlamudi'],
+  Thullur: ['Abbarajupalem', 'Ainavolu', 'Ananthavaram', 'Borupalem', 'Dondapadu', 'Lingayapalem', 'Mandadam', 'Nelapadu', 'Rayapudi', 'Sakhamuru', 'Thullur', 'Uddandarayunipalem', 'Velagapudi'],
+  Gannavaram: ['Ajjampudi', 'Allapuram', 'Buddavaram', 'Chikkavaram', 'Davajigudem', 'Gannavaram', 'Kesarapalli', 'Mustabada', 'Surampalli', 'Veeravalli'],
+  Gudivada: ['Angaluru', 'Bommuluru', 'Chilakalapudi', 'Dondapadu', 'Guntakoduru', 'Kalvapudi', 'Moturu', 'Ramapuram', 'Seri Velpur'],
+  Vuyyuru: ['Akunuru', 'Bollapadu', 'Chinamuthevi', 'Gandarajupalem', 'Kalavapamula', 'Katuru', 'Mantada', 'Peda Ogirala', 'Saipuram', 'Vuyyuru'],
+  Ibrahimpatnam: ['Chilukur', 'Damarakunta', 'Guntupalli', 'Ibrahimpatnam', 'Jupudi', 'Kondapalli', 'Moolapadu', 'Trilochanapuram', 'Zami Navepothavaram'],
+  Mylavaram: ['Chandragudem', 'Gannavaram', 'Jangalapalle', 'Morsapalle', 'Mylavaram', 'Pondugula', 'Pulluru', 'Tholukodu', 'Velvadam'],
+  Ongole: ['Alakurapadu', 'Cheekatigala', 'Devarampadu', 'Gaddalagunta', 'Koppelu', 'Maddiralapadu', 'Mangamur', 'Mukthinuthalapadu', 'Pelluru', 'Throvagunta', 'Yerajerla'],
+  Chirala: ['Epurupalem', 'Ipurupalem', 'Kothapeta', 'Perala', 'Ramakrishnapuram', 'Swarna', 'Tottempudi', 'Vetapalem'],
+  Rajahmundry: ['Bommuru', 'Diwancheruvu', 'Dowleswaram', 'Hukumpeta', 'Kadiyam', 'Kolamuru', 'Morampudi', 'Pidimgoyya', 'Rajavolu', 'Torredu'],
+  'Rajahmundry Rural': ['Bommuru', 'Dowleswaram', 'Hukumpeta', 'Katheru', 'Kolamuru', 'Morampudi', 'Pidimgoyya', 'Rajavolu', 'Torredu', 'Vemagiri'],
+  Bhimavaram: ['Anaderu', 'Bethapudi', 'Chinamiram', 'Dirusumarru', 'Gollavanitippa', 'Kopalle', 'Losari', 'Narayanapuram', 'Rayalam', 'Taderu'],
+  Tadepalligudem: ['Arugolanu', 'Jaggannapeta', 'Kadakatla', 'Kunchanapalli', 'Madhavaram', 'Nallajerla', 'Neeladripuram', 'Padala', 'Prathipadu'],
+  Chandragiri: ['A. Rangampeta', 'Agarla', 'Bheemavaram', 'Chandragiri', 'Ithepalli', 'Kalroadpalli', 'Kotala', 'Mungilipattu', 'Narasingapuram', 'Pakala'],
+  Srikalahasti: ['Ammachervu', 'Brahmanapalli', 'Chiyyavaram', 'Diguva Veedhi', 'Ellampalle', 'Govindavaram', 'Inagaluru', 'Kovanur', 'Maddiledu', 'Urandur'],
+  Nandyal: ['Ayyalur', 'Bhimavaram', 'Billalapuram', 'Chapirevula', 'Kanala', 'Kothapalli', 'Midthur', 'Nandyal Rural', 'Polur', 'Pulimaddi'],
+  'Khammam Rural': ['Arempula', 'Barugudem', 'Edulapuram', 'Golla Gudem', 'Guduru Padu', 'Kachirajugudem', 'Mallemadugu', 'Palle Gudem', 'Polepalle', 'Thallampadu', 'Velugumatla'],
+  Madhira: ['Ambarupeta', 'Chilukuru', 'Dendukuru', 'Didugupadu', 'Madhira', 'Matooru', 'Munagala', 'Nagulavancha', 'Rayapatnam', 'Rompimalla'],
+  Miryalaguda: ['Alagadapa', 'Avanthipuram', 'Chinthapalle', 'Gudur', 'Kistapuram', 'Kothagudem', 'Miryalaguda', 'Nandipadu', 'Ravulapenta', 'Tadakamalla', 'Vemulapalle'],
+  Suryapet: ['Anajpur', 'Chilpakunta', 'Durgapuram', 'Imampeta', 'Kasarabad', 'Kesaram', 'Kuda Kuda', 'Pillalamarri', 'Tekumatla', 'Yerkaram'],
+  Kodad: ['Ananthagiri', 'Chimiryala', 'Gudur', 'Komatikunta', 'Kuchipudi', 'Nallabandagudem', 'Redlakunta', 'Thogarrai', 'Vellatur'],
+  Narsampet: ['Bhanojipet', 'Chandrugonda', 'Gurmala', 'Itikalapally', 'Kammepally', 'Madannapet', 'Maheshwaram', 'Muthojpeta', 'Narsampet', 'Sarvapur'],
+  Siddipet: ['Bussapur', 'Chinnagundavelly', 'Enugurthy', 'Ensanpally', 'Imamabad', 'Mittapally', 'Narsapur', 'Ponnal', 'Pullur', 'Rangadhampally'],
+  'Siddipet Rural': ['Bussapur', 'Chinnagundavelly', 'Enugurthy', 'Ensanpally', 'Imamabad', 'Mittapally', 'Narsapur', 'Ponnal', 'Pullur', 'Rangadhampally'],
+  Gajwel: ['AhmadiPur', 'Bejgaon', 'Chintamadaka', 'Dharmareddypally', 'Gajwel', 'Komathibanda', 'Kyasaram', 'Mutrajpally', 'Prajnapur', 'Sangupally'],
+  Chevella: ['Aloor', 'Bastepur', 'Chandavally', 'Chevella', 'Devarampally', 'Gollapally', 'Kandawada', 'Kowkunta', 'Malkapur', 'Pamena', 'Regadghanpur'],
+  Shadnagar: ['Annaram', 'Burgula', 'Chatanpally', 'Chinchod', 'Elikatta', 'Farooqnagar', 'Kammadanam', 'Kishannagar', 'Mogalgidda', 'Solipur'],
+  Bhongir: ['Anajipur', 'Baswapur', 'Bommepally', 'Chada', 'Cheemalakondur', 'Gouse Nagar', 'Keshavapuram', 'Nandanam', 'Pahilwanpur', 'Raigiri', 'Varkatpally'],
+};

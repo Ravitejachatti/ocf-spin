@@ -71,7 +71,7 @@ export default function Dashboard() {
         ) : null}
       </Card.Content></Card>
       <View style={styles.row}>
-        <Card style={styles.metric}><Card.Content><Text variant="headlineSmall">{counts.parcels}</Text><Text>{t('Parcels', 'పరసెలు')}</Text></Card.Content></Card>
+        <Card style={styles.metric}><Card.Content><Text variant="headlineSmall">{counts.parcels}</Text><Text>{t('Parcels', 'భూములు')}</Text></Card.Content></Card>
         <Card style={styles.metric}><Card.Content><Text variant="headlineSmall">{counts.cases}</Text><Text>{t('Cases', 'కేసులు')}</Text></Card.Content></Card>
       </View>
       <Card style={styles.card}><Card.Content><Text variant="headlineSmall">{counts.soil}</Text><Text>{t('Soil tests', 'మట్టి పరీక్షలు')}</Text></Card.Content></Card>
@@ -85,7 +85,7 @@ export default function Dashboard() {
       ) : null}
       {membership?.hasAccess ? (
         <>
-          <AppButton onPress={() => router.push(routes.parcels)}>{t('Manage parcels', 'పరసెలు నిర్వహించండి')}</AppButton>
+          <AppButton onPress={() => router.push(routes.parcels)}>{t('Manage parcels', 'భూములు నిర్వహించండి')}</AppButton>
           <AppButton mode="contained-tonal" onPress={() => router.push(routes.newCase)}>{t('Ask for crop help', 'పంట సహాయం అడగండి')}</AppButton>
         </>
       ) : null}

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Organic Carbon",
+    "name": "OCF-Member",
     "slug": "organic-carbon-mobile",
     "scheme": "organic-carbon",
     "version": "1.0.0",
@@ -11,7 +11,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "Allow Organic Carbon to use your location for the parcel pin."
+          "locationWhenInUsePermission": "Allow OCF-Member to use your location for the parcel pin."
         }
       ],
       [
@@ -19,7 +19,8 @@
         {
           "defaultChannel": "alerts"
         }
-      ]
+      ],
+      "expo-audio"
     ],
     "ios": {
       "supportsTablet": true
@@ -28,7 +29,7 @@
       "package": "com.organiccarbon.mobile",
       "googleServicesFile": "./google-services.json",
       "adaptiveIcon": {
-        "backgroundColor": "#E6F4FE",
+        "backgroundColor": "#EFF1E6",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"

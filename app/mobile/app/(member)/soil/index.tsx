@@ -49,7 +49,7 @@ export default function SoilSamples() {
   return (
     <AppScreen>
       {loading ? <LoadingState label={t('Loading…', 'లోడ్ అవుతోంది…')} /> : null}
-      <MenuSelector label={t('Parcel', 'పరсел')} value={farmId} options={farms.map((farm) => ({ id: farm.id, label: farm.label }))} onSelect={setFarmId} />
+      <MenuSelector label={t('Parcel', 'భూమి')} value={farmId} options={farms.map((farm) => ({ id: farm.id, label: farm.label }))} onSelect={setFarmId} />
       <MenuSelector label={t('Link to case (optional)', 'కేసుకు లింక్ చేయండి (ఐచ్ఛికం)')} value={caseId} options={[{ id: '', label: t('None', 'ఏదీ కాదు') }, ...cases.map((item) => ({ id: item.id, label: item.caseNumber ?? item.id.slice(0, 8) }))]} onSelect={setCaseId} />
       <MenuSelector label={t('Status', 'స్థితి')} value={statusFilter} options={[{ id: '', label: t('All', 'అన్నీ') }, ...Array.from(new Set(samples.map((sample) => sample.status))).map((status) => ({ id: status, label: status }))]} onSelect={setStatusFilter} />
       <MenuSelector label={t('Sort', 'క్రమపరచండి')} value={sort} options={[{ id: 'newest', label: t('Newest', 'కొత్తవి') }, { id: 'oldest', label: t('Oldest', 'పాతవి') }]} onSelect={(value) => setSort(value as typeof sort)} />

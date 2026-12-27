@@ -6,6 +6,7 @@ import { PaperProvider } from 'react-native-paper';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthProvider, useAuth } from '../src/auth/AuthContext';
 import { I18nProvider } from '../src/i18n/I18nContext';
+import { OpeningAnimation } from '../src/components/OpeningAnimation';
 import { ensureNotificationChannel } from '../src/notifications/pushNotifications';
 import { resolveMemberNotificationRoute } from '../src/notifications/resolveNotificationRoute';
 import { paperTheme } from '../src/theme/paperTheme';
@@ -49,6 +50,7 @@ export default function RootLayout() {
         <SafeAreaProvider>
           <PaperProvider theme={paperTheme}>
             <Stack screenOptions={{ headerShown: false }} />
+            <OpeningAnimation />
           </PaperProvider>
         </SafeAreaProvider>
       </AuthProvider>
